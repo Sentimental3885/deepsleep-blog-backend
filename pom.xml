@@ -29,4 +29,10 @@
     <java.version>25</java.version>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+
+    </dependencies>
+  </dependencyManagement>
+
 </project>

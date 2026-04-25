@@ -1,0 +1,21 @@
+package com.sentiexception.common.exception;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
+public enum BizCode {
+
+    OK(200, "成功", 200),
+    BAD_REQUEST(400, "请求错误", 400),
+    UNAUTHORIZED(401, "未登录/token失效", 401),
+    FORBIDDEN(403, "无权限", 403),
+    NOT_FOUNT(404, "资源不存在", 404),
+    INTERNAL_SERVER_ERROR(500, "服务器内部错误", 500)
+    ;
+
+    private final Integer code;
+    private final String msg;
+    private final Integer httpStatus;
+}
