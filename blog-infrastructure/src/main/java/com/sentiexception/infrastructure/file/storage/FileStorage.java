@@ -7,5 +7,5 @@ public interface FileStorage {
 
     void delete(String objectKey);
 
-    void getUrl(String objectKey);
+    String getUrl(String objectKey);
 }

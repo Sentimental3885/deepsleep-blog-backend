@@ -8,5 +8,6 @@ public record AliyunOssProperties (
         String accessKeySecret,
         String region,
         String endpoint,
-        String bucket
+        String bucket,
+        Long presignedUrlExpireSeconds
 ) {}

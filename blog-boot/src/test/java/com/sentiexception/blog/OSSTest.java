@@ -9,7 +9,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.InputStream;
 
 @SpringBootTest
 public class OSSTest {
@@ -41,5 +40,9 @@ public class OSSTest {
         fileStorage.delete(testObjectKey);
     }
 
-
+    @Test
+    void getUrlTest() {
+        String url = fileStorage.getUrl(testObjectKey);
+        System.out.println(url);
+    }
 }

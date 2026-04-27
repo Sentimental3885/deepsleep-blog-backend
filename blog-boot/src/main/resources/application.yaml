@@ -16,3 +16,4 @@ aliyun:
     region: cn-hongkong
     endpoint: http://file.sentiexception.com
     bucket: deepsleep-blog-oss
+    presigned-url-expire-seconds: 3600

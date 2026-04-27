@@ -24,8 +24,8 @@ public class AliyunOSSFileStorage implements FileStorage {
     }
 
     @Override
-    public void getUrl(String objectKey) {
-
+    public String getUrl(String objectKey) {
+        return ossOperator.generatePresignedUrl(objectKey);
     }
 
 }
