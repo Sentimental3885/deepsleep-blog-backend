@@ -1,5 +1,6 @@
 package com.sentiexception.infrastructure.redis;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
@@ -10,14 +11,10 @@ import java.util.Map;
 import java.util.Set;
 
 @Component
+@RequiredArgsConstructor
 public class RedisClient {
 
     private final StringRedisTemplate redis;
-
-    public RedisClient(StringRedisTemplate redis) {
-        this.redis = redis;
-    }
-
 
     /* ------------ 通用 key 操作 ------------ */
 

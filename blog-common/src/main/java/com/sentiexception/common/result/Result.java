@@ -19,7 +19,7 @@ public record Result<T>(
     }
 
     public static <T> Result<T> success(T data) {
-        return new Result<T>(
+        return new Result<>(
                 BizCode.OK.getCode(),
                 BizCode.OK.getMsg(),
                 data,
@@ -28,7 +28,7 @@ public record Result<T>(
     }
 
     public static <T> Result<T> success(T data, String msg) {
-        return new Result<T>(
+        return new Result<>(
                 BizCode.OK.getCode(),
                 msg,
                 data,

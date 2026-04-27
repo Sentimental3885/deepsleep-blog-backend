@@ -8,3 +8,11 @@ spring:
       port: 6379
       database: 0
       timeout: 3000ms
+
+aliyun:
+  oss:
+    access-key-id: ${OSS_ACCESS_KEY_ID}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET}
+    region: cn-hongkong
+    endpoint: http://file.sentiexception.com
+    bucket: deepsleep-blog-oss
