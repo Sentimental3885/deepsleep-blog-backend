@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(AliyunOssProperties.class)
 public class AliyunOssConfig {
 
-    @Bean
+    @Bean(destroyMethod = "close")
     public OSSClient ossClient(AliyunOssProperties ossProperties) {
         CredentialsProvider provider =
                 new StaticCredentialsProvider(ossProperties.accessKeyId(), ossProperties.accessKeySecret());

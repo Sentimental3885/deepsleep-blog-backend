@@ -93,6 +93,15 @@ public class RedisClient {
     }
 
     /**
+     * getdel {key}
+     * 获取key对应value后删除之（原子操作）
+     * @return value, key不存在或已过期则返回null
+     */
+    public String getdel(String key) {
+        return redis.opsForValue().getAndDelete(key);
+    }
+
+    /**
      * exists {key}
      * @return
      *      true：存在

@@ -17,3 +17,24 @@ aliyun:
     endpoint: http://file.sentiexception.com
     bucket: deepsleep-blog-oss
     presigned-url-expire-seconds: 3600
+
+  sms:
+    access-key-id: ${SMS_ACCESS_KEY_ID}
+    access-key-secret: ${SMS_ACCESS_KEY_SECRET}
+    endpoint: dypnsapi.aliyuncs.com
+    scheme-name: 测试方案
+    sign-name: 速通互联验证码
+    template-code: 100001
+
+sms:
+  enabled: true
+  provider: aliyun
+  interval-lock-expire-seconds: 60
+  sms-code-expire-seconds: 300
+  token-expire-seconds: 300
+  max-fail-number: 5
+  phone-hash-secret: ${SMS_PHONE_HASH_SECRET}
+
+server:
+  port: 8081
+

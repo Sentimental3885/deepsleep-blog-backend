@@ -3,9 +3,9 @@ package com.sentiexception.infrastructure.redis;
 public class RedisKeys {
 
     /**
-     * 项目前缀，city-postcard缩写
+     * 项目前缀，deepsleep-blog缩写
      */
-    private static final String APP = "cp";
+    private static final String APP = "db";
 
     /**
      * 分隔符

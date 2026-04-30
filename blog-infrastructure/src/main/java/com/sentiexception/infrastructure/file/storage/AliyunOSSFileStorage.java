@@ -1,9 +1,9 @@
 package com.sentiexception.infrastructure.file.storage;
 
-import com.sentiexception.infrastructure.exception.OssDeleteException;
-import com.sentiexception.infrastructure.exception.OssUploadException;
 import com.sentiexception.infrastructure.file.model.UploadFile;
 import com.sentiexception.infrastructure.oss.AliyunOSSOperator;
+import com.sentiexception.infrastructure.oss.OssDeleteException;
+import com.sentiexception.infrastructure.oss.OssUploadException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

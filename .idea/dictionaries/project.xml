@@ -1,6 +1,8 @@
 <component name="ProjectDictionaryState">
   <dictionary name="project">
     <words>
+      <w>deepsleep</w>
+      <w>getdel</w>
       <w>hdel</w>
       <w>hget</w>
       <w>hset</w>
