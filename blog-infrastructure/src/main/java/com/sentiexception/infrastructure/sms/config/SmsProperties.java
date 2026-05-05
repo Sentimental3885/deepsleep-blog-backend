@@ -2,7 +2,7 @@ package com.sentiexception.infrastructure.sms.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-@ConfigurationProperties(prefix = "sms")
+@ConfigurationProperties(prefix = "blog.sms")
 public record SmsProperties (
         boolean enabled, // 是否启用验证码功能
         String provider, // 短信验证码服务商

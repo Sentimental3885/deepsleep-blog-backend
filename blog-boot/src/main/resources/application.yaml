@@ -26,15 +26,24 @@ aliyun:
     sign-name: 速通互联验证码
     template-code: 100001
 
-sms:
-  enabled: true
-  provider: aliyun
-  interval-lock-expire-seconds: 60
-  sms-code-expire-seconds: 300
-  token-expire-seconds: 300
-  max-fail-number: 5
-  phone-hash-secret: ${SMS_PHONE_HASH_SECRET}
+blog:
+  sms:
+    enabled: true
+    provider: aliyun
+    interval-lock-expire-seconds: 60
+    sms-code-expire-seconds: 300
+    token-expire-seconds: 300
+    max-fail-number: 5
+    phone-hash-secret: ${SMS_PHONE_HASH_SECRET}
+
+  jwt-token:
+    secret: ${JWT_SECRET}
+    access-token-expire-seconds: 1800
+    refresh-token-expire-seconds: 1209600
 
 server:
   port: 8081
 
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true

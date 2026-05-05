@@ -12,7 +12,10 @@ public enum BizCode {
     UNAUTHORIZED(401, "未登录/token失效", 401),
     FORBIDDEN(403, "无权限", 403),
     NOT_FOUNT(404, "资源不存在", 404),
-    INTERNAL_SERVER_ERROR(500, "服务器内部错误", 500)
+    INTERNAL_SERVER_ERROR(500, "服务器内部错误", 500),
+
+    USERNAME_HAS_EXIST(1, "用户名已存在", 400),
+    INVALID_REFRESH_TOKEN(2, "Refresh token不合法或已过期", 400)
     ;
 
     private final Integer code;

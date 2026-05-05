@@ -22,6 +22,8 @@
     <module>blog-common</module>
     <module>blog-framework</module>
     <module>blog-infrastructure</module>
+    <module>blog-user</module>
+      <module>blog-auth</module>
   </modules>
 
   <properties>

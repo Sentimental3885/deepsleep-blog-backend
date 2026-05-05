@@ -1,0 +1,10 @@
+package com.sentiexception.infrastructure.jwt;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+@ConfigurationProperties("blog.jwt-token")
+public record JwtTokenProperties(
+        String secret,
+        Long accessTokenExpireSeconds,
+        Long refreshTokenExpireSeconds
+) {}
