@@ -1,4 +1,4 @@
-package com.sentiexception.infrastructure.jwt;
+package com.sentiexception.infrastructure.jwt.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -5,7 +5,6 @@ import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.user.api.UserRegisterApi;
 import com.sentiexception.user.api.model.RegisterUserCommand;
-import com.sentiexception.user.api.model.UserAuthInfo;
 import com.sentiexception.user.api.model.UserTokenInfo;
 import com.sentiexception.user.domain.entity.User;
 import com.sentiexception.user.domain.entity.UserProfile;

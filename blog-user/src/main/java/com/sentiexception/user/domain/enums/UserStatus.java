@@ -1,9 +1,8 @@
 package com.sentiexception.user.domain.enums;
+
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-
-import java.util.Arrays;
 
 @Getter
 @RequiredArgsConstructor
@@ -18,12 +17,9 @@ public enum UserStatus {
     private final String desc;
 
     public static UserStatus of(Integer code) {
-        if (code == null) {
+        if (code == null || code == 0) {
             return NORMAL;
         }
-        return Arrays.stream(values())
-                .filter(status -> status.code.equals(code))
-                .findFirst()
-                .orElse(NORMAL);
+        return code == 1 ? BANNED : DELETED;
     }
 }

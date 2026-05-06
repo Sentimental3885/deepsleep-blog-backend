@@ -4,8 +4,6 @@ import com.baomidou.mybatisplus.annotation.EnumValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Arrays;
-
 @Getter
 @RequiredArgsConstructor
 public enum UserRole {
@@ -21,9 +19,6 @@ public enum UserRole {
         if (code == null) {
             return USER;
         }
-        return Arrays.stream(values())
-                .filter(role -> role.code.equals(code))
-                .findFirst()
-                .orElse(USER);
+        return code == 0 ? ADMIN : USER;
     }
 }

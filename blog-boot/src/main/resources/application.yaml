@@ -9,6 +9,12 @@ spring:
       database: 0
       timeout: 3000ms
 
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://8.130.108.118:3306/deepsleep-blog-db
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
 aliyun:
   oss:
     access-key-id: ${OSS_ACCESS_KEY_ID}
@@ -41,9 +47,7 @@ blog:
     access-token-expire-seconds: 1800
     refresh-token-expire-seconds: 1209600
 
-server:
-  port: 8081
-
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

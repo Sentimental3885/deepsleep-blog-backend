@@ -1,8 +1,8 @@
-package com.sentiexception.auth.redis;
+package com.sentiexception.infrastructure.jwt.redis;
 
 import com.sentiexception.infrastructure.redis.RedisKeys;
 
-public class UserRedisKeys extends RedisKeys {
+public class TokenRedisKeys extends RedisKeys {
 
     /**
      * db:auth:token-version:{userId}

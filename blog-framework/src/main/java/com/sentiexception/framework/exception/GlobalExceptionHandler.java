@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -16,16 +17,38 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(BizException.class)
-    public <T> ResponseEntity<Result<T>> handleBizException(BizException be) {
-        log.warn("业务异常 | 业务码：{} | 信息：{}", be.getBizCode().getCode(), be.getBizCode().getMsg());
+    /**
+     * 处理请求方法不支持异常
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public <T> ResponseEntity<Result<T>> handleHttpRequestNotSupportedException(
+            HttpRequestMethodNotSupportedException he,
+            HttpServletRequest request
+    ) {
+        log.warn(
+                "错误的请求方法 | 路径：{} {} | ip：{}",
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getRemoteAddr()
+        );
+
         return ResponseEntity
-                .status(be.getBizCode().getHttpStatus())
+                .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
-                        Result.error(be.getBizCode(), be.getMessage())
+                        Result.error(
+                                BizCode.BAD_REQUEST,
+                                String.format("路径%s不支持请求方法 %s，支持的请求方法：%s",
+                                        request.getRequestURI(),
+                                        he.getMethod(),
+                                        he.getSupportedHttpMethods()
+                                )
+                        )
                 );
     }
 
+    /**
+     * 处理请求体 json 解析失败异常
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public <T> ResponseEntity<Result<T>> handleHttpMessageNotReadableException(
             HttpMessageNotReadableException he,
@@ -40,10 +63,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
-                        Result.error(BizCode.BAD_REQUEST, "请求格式错误或不可解析")
+                        Result.error(BizCode.BAD_REQUEST, "请求体格式错误或不可解析")
                 );
     }
 
+    /**
+     * 请求体字段校验异常
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public <T> ResponseEntity<Result<T>> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
@@ -61,10 +87,26 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
-                        Result.error(BizCode.BAD_REQUEST, "请求格式错误或不可解析")
+                        Result.error(BizCode.BAD_REQUEST, msg)
                 );
     }
 
+    /**
+     * 处理业务异常
+     */
+    @ExceptionHandler(BizException.class)
+    public <T> ResponseEntity<Result<T>> handleBizException(BizException be) {
+        log.warn("业务异常 | 业务码：{} | 信息：{}", be.getBizCode().getCode(), be.getBizCode().getMsg());
+        return ResponseEntity
+                .status(be.getBizCode().getHttpStatus())
+                .body(
+                        Result.error(be.getBizCode(), be.getMessage())
+                );
+    }
+
+    /**
+     * 处理系统异常（500）
+     */
     @ExceptionHandler(Exception.class)
     public <T> ResponseEntity<Result<T>> handleException(
             Exception e,
