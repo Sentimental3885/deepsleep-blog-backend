@@ -17,8 +17,10 @@ public enum BizCode {
 
     USERNAME_HAS_EXIST(1, "用户名已存在", 400),
     INVALID_REFRESH_TOKEN(2, "Refresh token不合法或已过期", 400),
-    BAD_CREDENTIAL(3, "用户名或密码错误", 403);
-
+    BAD_CREDENTIAL(3, "用户名或密码错误", 403),
+    USER_NOT_FOUND(4, "用户不存在", 404),
+    USER_NOT_AVAILABLE(5, "用户状态异常，无法继续操作", 403)
+    ;
 
 
     private final Integer code;

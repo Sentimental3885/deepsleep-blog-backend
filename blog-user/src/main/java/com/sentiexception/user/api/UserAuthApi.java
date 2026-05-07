@@ -9,4 +9,8 @@ public interface UserAuthApi {
     Optional<UserAuthInfo> loadTokenById(Long userId);
 
     Optional<UserAuthInfo> loadByUsername(String username);
+
+    void incrTokenVersion(Long userId);
+
+    Optional<Integer> getTokenVersion(Long userId);
 }

@@ -1,5 +1,7 @@
 package com.sentiexception.auth.service.impl;
 
+import com.sentiexception.auth.dto.LogOutRequest;
+import com.sentiexception.auth.dto.RefreshTokenRequest;
 import com.sentiexception.auth.dto.UPLoginRequest;
 import com.sentiexception.auth.dto.UPRegisterRequest;
 import com.sentiexception.auth.service.AuthService;
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
+
 
     private final UserRegisterApi userRegisterApi;
     private final UserAuthApi userAuthApi;
@@ -43,6 +46,10 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse login(UPLoginRequest UPLoginRequest) {
         JwtPayload jwtPayload =  userAuthApi.loadByUsername(UPLoginRequest.username())
                 .map(info -> {
+                    if (!info.isAvailable()) {
+                        throw new BizException(BizCode.USER_NOT_AVAILABLE);
+                    }
+
                     if (passwordEncoder.matches(UPLoginRequest.password(), info.passwordHash())) {
                         return info.toJwtPayload();
                     } else throw new BizException(BizCode.BAD_CREDENTIAL);
@@ -57,7 +64,49 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(accessToken, refreshToken);
     }
 
+    @Override
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
 
+        Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
+        if (userId == null) {
+            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+        }
+
+        JwtPayload jwtPayload = userAuthApi.loadTokenById(userId)
+                .map(info -> {
+                    if (!info.isAvailable()) {
+                        throw new BizException(BizCode.USER_NOT_AVAILABLE);
+                    }
+
+                    return info.toJwtPayload();
+                })
+                .orElseThrow(() -> new BizException(BizCode.INVALID_REFRESH_TOKEN));
+
+        String accessToken = jwtTokenUtils.generateAccessToken(jwtPayload);
+        String refreshToken = jwtTokenUtils.generateRefreshToken();
+
+        redisOperator.storeRefreshToken(jwtPayload.userId(), refreshToken);
+
+        return new AuthResponse(accessToken, refreshToken);
+    }
+
+    @Override
+    public void logout(LogOutRequest request) {
+        Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
+        if (userId == null) {
+            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+        }
+    }
+
+    @Override
+    public void logoutAll(LogOutRequest request) {
+        Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
+        if (userId == null) {
+            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+        }
+        userAuthApi.incrTokenVersion(userId);
+        redisOperator.deleteTokenVersionCache(userId);
+    }
 
 
 }
