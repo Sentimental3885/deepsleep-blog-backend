@@ -1,5 +1,7 @@
 package com.sentiexception.auth.context;
 
+import com.sentiexception.common.exception.BizCode;
+import com.sentiexception.common.exception.BizException;
 import com.sentiexception.user.domain.enums.UserRole;
 
 public final class CurrentUser {
@@ -15,20 +17,24 @@ public final class CurrentUser {
         );
     }
 
+    private static CurrentUserDetails currentUser() {
+        CurrentUserDetails details = currentUser.get();
+        if (details == null || details.userId == null) {
+            throw new BizException(BizCode.UNAUTHORIZED);
+        }
+        return details;
+    }
+
     public static Long id() {
-        return currentUser.get().userId;
+        return currentUser().userId;
     }
 
     public static UserRole role() {
-        return currentUser.get().role();
-    }
-
-    public static boolean isLogin() {
-        return currentUser.get() != null;
+        return currentUser().role;
     }
 
     public static boolean isAdmin() {
-        return currentUser.get().role() == UserRole.ADMIN;
+        return currentUser().role == UserRole.ADMIN;
     }
 
     public static void removeDetail() {

@@ -32,27 +32,29 @@ public enum BizCode {
     USER_NOT_FOUND(12000, "用户不存在", 404),
     USERNAME_HAS_EXIST(12001, "用户名已存在", 400),
 
-    // 文章模块业务码 13xxx
-    POST_NOT_FOUND(13000, "文章不存在", 404),
-    POST_TITLE_EMPTY(13001, "文章标题不能为空", 400),
-    POST_CONTENT_EMPTY(13002, "文章内容不能为空", 400),
-    POST_STATUS_INVALID(13003, "文章状态非法", 400),
-    POST_NOT_PUBLISHED(13004, "文章未发布", 403),
-    POST_BLOCKED(13005, "文章已被屏蔽", 403),
-    POST_DELETED(13006, "文章已删除", 410),
-    NOT_POST_AUTHOR(13007, "不是文章作者", 403),
-    POST_ALREADY_PUBLISHED(13008, "文章已发布", 409),
-    POST_ALREADY_DRAFT(13009, "文章已是草稿", 409),
-    POST_ALREADY_BLOCKED(13010, "文章已被屏蔽", 409),
-    POST_ALREADY_PINNED(13011, "文章已置顶", 409),
-    POST_NOT_PINNED(13012, "文章未置顶", 409),
-    POST_CANNOT_EDIT(13013, "当前文章不能编辑", 403),
-    POST_CANNOT_DELETE(13014, "当前文章不能删除", 403),
-    POST_CATEGORY_INVALID(13015, "文章分类非法", 400),
-    POST_TAG_INVALID(13016, "文章标签非法", 400),
-    POST_SUMMARY_TOO_LONG(13017, "文章摘要过长", 400),
-    CATEGORY_NOT_FOUND(13018, "分类不存在", 404),
-    TAG_NOT_FOUND(13019, "标签不存在", 404),
+    // 内容模块业务码 13xxx
+    // 文章业务码 130xx
+    ARTICLE_NOT_FOUND(13000, "文章不存在", 404),
+    ARTICLE_STATUS_INVALID(13003, "文章状态非法", 400),
+    ARTICLE_NOT_PUBLISHED(13004, "文章未发布", 403),
+    ARTICLE_BLOCKED(13005, "文章已被屏蔽", 403),
+    ARTICLE_DELETED(13006, "文章已删除", 410),
+    NOT_ARTICLE_AUTHOR(13007, "不是文章作者", 403),
+    ARTICLE_ALREADY_PUBLISHED(13008, "文章已发布", 409),
+    ARTICLE_ALREADY_DRAFT(13009, "文章已是草稿", 409),
+    ARTICLE_ALREADY_BLOCKED(13010, "文章已被屏蔽", 409),
+    ARTICLE_ALREADY_PINNED(13011, "文章已置顶", 409),
+    ARTICLE_NOT_PINNED(13012, "文章未置顶", 409),
+    ARTICLE_CANNOT_EDIT(13013, "当前文章不能编辑", 403),
+    ARTICLE_CANNOT_DELETE(13014, "当前文章不能删除", 403),
+
+    // 分类业务码131xx
+    CATEGORY_NOT_FOUND(13100, "分类不存在", 404),
+    CATEGORY_INVALID(13101, "文章分类非法", 400),
+
+    // 标签业务码132xx
+    TAG_NOT_FOUND(13200, "标签不存在", 404),
+    TAG_INVALID(13201, "文章标签非法", 400),
 
 
     ;

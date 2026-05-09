@@ -17,10 +17,6 @@ public class AdminRoleInterceptor implements HandlerInterceptor {
             @NonNull HttpServletResponse response,
             @NonNull Object handler
     ) {
-        if (!CurrentUser.isLogin()) {
-            throw new BizException(BizCode.UNAUTHORIZED);
-        }
-
         if (!CurrentUser.isAdmin()) {
             throw new BizException(BizCode.AUTH_ADMIN_REQUIRED);
         }

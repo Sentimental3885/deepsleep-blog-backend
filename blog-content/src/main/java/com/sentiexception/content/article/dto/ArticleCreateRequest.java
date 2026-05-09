@@ -1,8 +1,8 @@
 package com.sentiexception.content.article.dto;
 
-import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.domain.enums.ArticleVisibility;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.Length;
 
 import java.util.List;
@@ -17,9 +17,10 @@ public record ArticleCreateRequest(
         String summary,
         String coverKey,
 
-        @NotBlank
+        @NotNull
         Long categoryId,
-        List<Long> tagIds,
+        List<String> tagNames,
+        @NotNull
         ArticleVisibility visibility
 ) {
 }

@@ -5,6 +5,7 @@ import com.sentiexception.auth.config.WebConfig;
 import com.sentiexception.auth.controller.AuthController;
 import com.sentiexception.auth.controller.PingController;
 import com.sentiexception.auth.service.impl.AuthServiceImpl;
+import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.framework.exception.GlobalExceptionHandler;
 import com.sentiexception.infrastructure.jwt.api.JwtPayload;
 import com.sentiexception.infrastructure.jwt.api.JwtTokenUtils;
@@ -96,7 +97,7 @@ class AuthFlowIntegrationTest {
                                 .content(json(Map.of("refreshToken", "bad-refresh-token")))
                 )
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(2));
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_INVALID_REFRESH_TOKEN.getCode()));
     }
 
     @Test
@@ -121,14 +122,14 @@ class AuthFlowIntegrationTest {
                                 .content(json(Map.of("refreshToken", "refresh-token-1")))
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(200));
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
 
         mockMvc.perform(
                         get("/ping/auth")
                                 .header("token", "old-access-token")
                 )
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value(401));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_TOKEN_VERSION_EXPIRED.getCode()));
 
         verify(tokenRedisOperator).deleteTokenVersionCache(1L);
         verify(tokenRedisOperator).storeTokenVersion(1L, 2);
@@ -148,7 +149,7 @@ class AuthFlowIntegrationTest {
                                 )))
                 )
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(5));
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_USER_NOT_AVAILABLE.getCode()));
     }
 
     @Test
@@ -165,14 +166,14 @@ class AuthFlowIntegrationTest {
                                 .content(json(Map.of("refreshToken", "banned-refresh-token")))
                 )
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(5));
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_USER_NOT_AVAILABLE.getCode()));
 
         mockMvc.perform(
                         get("/ping/auth")
                                 .header("token", "banned-access-token")
                 )
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value(5));
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_USER_NOT_AVAILABLE.getCode()));
     }
 
     private String json(Object body) {
