@@ -1,12 +1,14 @@
 package com.sentiexception.content.tag.api.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.content.tag.api.TagApi;
 import com.sentiexception.content.tag.domain.entity.ArticleTag;
 import com.sentiexception.content.tag.domain.entity.Tag;
 import com.sentiexception.content.tag.domain.enums.TagStatus;
+import com.sentiexception.content.tag.mapper.ArticleTagMapper;
 import com.sentiexception.content.tag.mapper.TagMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,12 +18,14 @@ import java.text.Normalizer;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
 public class TagApiImpl implements TagApi {
 
     private final TagMapper tagMapper;
+    private final ArticleTagMapper articleTagMapper;
 
     @Override
     public  Map<String, String> normalizeTagNames(List<String> tagNames) {
@@ -92,12 +96,71 @@ public class TagApiImpl implements TagApi {
 
     @Override
     public void insertArticleTags(Long articleId, List<Tag> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return;
+        }
         for (Tag tag : tags) {
             ArticleTag articleTag = ArticleTag.builder()
                     .articleId(articleId)
                     .tagId(tag.getId())
                     .build();
-            tagMapper.insertArticleTag(articleTag);
+            articleTagMapper.insert(articleTag);
+        }
+        increaseArticleCount(tagIds(tags));
+    }
+
+    private void increaseArticleCount(List<Long> tagIds) {
+        for (Long tagId : tagIds) {
+            tagMapper.update(null,
+                    new LambdaUpdateWrapper<Tag>()
+                            .eq(Tag::getId, tagId)
+                            .setSql("article_count = coalesce(article_count, 0) + 1")
+            );
+        }
+    }
+
+    private List<Long> tagIds(List<Tag> tags) {
+        return tags.stream()
+                .map(Tag::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    @Override
+    public void replaceArticleTags(Long articleId, List<Tag> tags) {
+        deleteArticleTags(articleId);
+        insertArticleTags(articleId, tags);
+    }
+
+    @Override
+    public void deleteArticleTags(Long articleId) {
+        List<ArticleTag> oldRelations = articleTagMapper.selectList(
+                new LambdaQueryWrapper<ArticleTag>()
+                        .eq(ArticleTag::getArticleId, articleId)
+        );
+        if (oldRelations == null || oldRelations.isEmpty()) {
+            return;
+        }
+
+        articleTagMapper.delete(
+                new LambdaQueryWrapper<ArticleTag>()
+                        .eq(ArticleTag::getArticleId, articleId)
+        );
+        decreaseArticleCount(oldRelations.stream()
+                .map(ArticleTag::getTagId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
+    }
+
+    private void decreaseArticleCount(List<Long> tagIds) {
+        for (Long tagId : tagIds) {
+            tagMapper.update(null,
+                    new LambdaUpdateWrapper<Tag>()
+                            .eq(Tag::getId, tagId)
+                            .setSql("article_count = case when coalesce(article_count, 0) > 0 then article_count - 1 else 0 end")
+            );
         }
     }
 }

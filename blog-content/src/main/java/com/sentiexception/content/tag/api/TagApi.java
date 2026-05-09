@@ -37,4 +37,19 @@ public interface TagApi {
      * @param tags      需要绑定到文章上的标签列表
      */
     void insertArticleTags(Long articleId, List<Tag> tags);
+
+    /**
+     * 替换文章的全部标签关联，并同步维护标签文章数。
+     *
+     * @param articleId 文章 ID
+     * @param tags      新的标签列表
+     */
+    void replaceArticleTags(Long articleId, List<Tag> tags);
+
+    /**
+     * 删除文章的全部标签关联，并同步减少标签文章数。
+     *
+     * @param articleId 文章 ID
+     */
+    void deleteArticleTags(Long articleId);
 }

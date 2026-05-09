@@ -47,6 +47,27 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 处理枚举类编号无效异常
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    public <T> ResponseEntity<Result<T>> handle(
+            IllegalArgumentException ie,
+            HttpServletRequest request
+    ) {
+        log.warn(
+                "无效的枚举类编号 | 信息：{} | 路径：{} {}",
+                ie.getMessage(),
+                request.getMethod(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(BizCode.BAD_REQUEST.getHttpStatus())
+                .body(
+                        Result.error(BizCode.BAD_REQUEST, ie.getMessage())
+                );
+    }
+
+    /**
      * 处理请求体 json 解析失败异常
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)

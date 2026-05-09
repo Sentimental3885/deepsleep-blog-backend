@@ -43,6 +43,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,8 +59,12 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -185,7 +190,7 @@ class ArticleTest {
         when(articleMapper.selectById(1000L)).thenAnswer(_ -> insertedArticle.get());
 
         mockMvc.perform(
-                        post("/api/articles/drafts")
+                        post("/articles/drafts")
                                 .header("token", "valid-access-token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(Map.of(
@@ -289,6 +294,384 @@ class ArticleTest {
         verifyNoInteractions(articleMapper);
     }
 
+    @Test
+    void mineArticlesShouldReturnCursorPageOfCurrentUserArticles() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        List<Article> articles = List.of(
+                Article.builder()
+                        .id(30L)
+                        .authorId(USER_ID)
+                        .title("hello one")
+                        .content("markdown")
+                        .summary("summary")
+                        .categoryId(10L)
+                        .status(ArticleStatus.PUBLISHED)
+                        .updatedAt(now)
+                        .deleted(false)
+                        .build(),
+                Article.builder()
+                        .id(29L)
+                        .authorId(USER_ID)
+                        .title("hello two")
+                        .content("markdown")
+                        .summary("summary")
+                        .categoryId(10L)
+                        .status(ArticleStatus.DRAFT)
+                        .updatedAt(now.minusMinutes(1))
+                        .deleted(false)
+                        .build(),
+                Article.builder()
+                        .id(28L)
+                        .authorId(USER_ID)
+                        .title("hello three")
+                        .content("markdown")
+                        .summary("summary")
+                        .categoryId(10L)
+                        .status(ArticleStatus.BLOCKED)
+                        .updatedAt(now.minusMinutes(2))
+                        .deleted(false)
+                        .build()
+        );
+
+        when(articleMapper.selectList(any())).thenReturn(articles);
+
+        mockMvc.perform(
+                        get("/articles/mine")
+                                .header("token", "valid-access-token")
+                                .param("size", "2")
+                                .param("status", "1")
+                                .param("keyword", " hello ")
+                                .param("categoryId", "10")
+                                .param("sort", "updated_desc")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].id").value(30))
+                .andExpect(jsonPath("$.data.items[0].authorId").value(USER_ID))
+                .andExpect(jsonPath("$.data.items[1].id").value(29))
+                .andExpect(jsonPath("$.data.hasMore").value(true))
+                .andExpect(jsonPath("$.data.nextCursor").isNotEmpty());
+    }
+
+    @Test
+    void mineArticlesShouldFilterDraftWhenSortByPublishedAt() throws Exception {
+        mockMvc.perform(
+                        get("/articles/mine")
+                                .header("token", "valid-access-token")
+                                .param("sort", "published_desc")
+                                .param("status", ArticleStatus.DRAFT.getCode().toString())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(0))
+                .andExpect(jsonPath("$.data.hasMore").value(false))
+                .andExpect(jsonPath("$.data.nextCursor").doesNotExist());
+
+        verify(articleMapper, never()).selectList(any());
+    }
+
+    @Test
+    void updateArticleShouldEditOwnArticleAndReplaceTags() throws Exception {
+        Category category = Category.builder()
+                .id(20L)
+                .name("Life")
+                .enabled(true)
+                .build();
+        List<Tag> tags = List.of(
+                Tag.builder().id(200L).name("Writing").normalizedName("writing").build(),
+                Tag.builder().id(201L).name("Java").normalizedName("java").build()
+        );
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .title("Old title")
+                .content("old content")
+                .summary("old summary")
+                .coverKey("/old-cover")
+                .categoryId(10L)
+                .status(ArticleStatus.PUBLISHED)
+                .visibility(ArticleVisibility.PUBLIC)
+                .deleted(false)
+                .build();
+        AtomicReference<Article> updatedArticle = new AtomicReference<>();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+        when(categoryApi.loadEnabledCategory(20L)).thenReturn(category);
+        when(tagApi.loadOrCreateTags(anyList(), eq(USER_ID))).thenReturn(tags);
+        doAnswer(invocation -> {
+            Article update = invocation.getArgument(0);
+            updatedArticle.set(update);
+            article.setTitle(update.getTitle());
+            article.setContent(update.getContent());
+            article.setSummary(update.getSummary());
+            article.setCoverKey(update.getCoverKey());
+            article.setCategoryId(update.getCategoryId());
+            return 1;
+        }).when(articleMapper).updateById(any(Article.class));
+        when(articleMapper.selectById(99L)).thenAnswer(_ -> article);
+
+        mockMvc.perform(
+                        put("/articles/99")
+                                .header("token", "valid-access-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(validUpdateBody())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(99))
+                .andExpect(jsonPath("$.data.title").value("Updated title"))
+                .andExpect(jsonPath("$.data.content").value("updated markdown"))
+                .andExpect(jsonPath("$.data.categoryId").value(20))
+                .andExpect(jsonPath("$.data.categoryName").value("Life"))
+                .andExpect(jsonPath("$.data.tags[0].name").value("Writing"))
+                .andExpect(jsonPath("$.data.tags[1].name").value("Java"));
+
+        Article update = updatedArticle.get();
+        assertEquals(99L, update.getId());
+        assertEquals("Updated title", update.getTitle());
+        assertEquals("updated markdown", update.getContent());
+        assertEquals("updated summary", update.getSummary());
+        assertEquals("/updated-cover", update.getCoverKey());
+        assertEquals(20L, update.getCategoryId());
+        assertNull(update.getUpdatedAt());
+        verify(tagApi).replaceArticleTags(99L, tags);
+    }
+
+    @Test
+    void updateBlockedArticleShouldRejectNormalUser() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.BLOCKED)
+                .deleted(false)
+                .build();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+
+        mockMvc.perform(
+                        put("/articles/99")
+                                .header("token", "valid-access-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(validUpdateBody())
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.ARTICLE_BLOCKED.getCode()));
+
+        verifyNoInteractions(categoryApi, tagApi);
+    }
+
+    @Test
+    void deleteArticleShouldLogicalDeleteOwnArticleAndRemoveTags() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .title("Title")
+                .status(ArticleStatus.PUBLISHED)
+                .deleted(false)
+                .build();
+        AtomicReference<Article> deletedArticle = new AtomicReference<>();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+        doAnswer(invocation -> {
+            Article update = invocation.getArgument(0);
+            deletedArticle.set(update);
+            return 1;
+        }).when(articleMapper).updateById(any(Article.class));
+
+        mockMvc.perform(
+                        delete("/articles/99")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
+
+        Article update = deletedArticle.get();
+        assertEquals(99L, update.getId());
+        assertEquals(true, update.getDeleted());
+        assertNotNull(update.getDeletedAt());
+        assertNull(update.getUpdatedAt());
+        verify(tagApi).deleteArticleTags(99L);
+    }
+
+    @Test
+    void deleteArticleShouldRejectNonAuthor() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(999L)
+                .status(ArticleStatus.PUBLISHED)
+                .deleted(false)
+                .build();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+
+        mockMvc.perform(
+                        delete("/articles/99")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.NOT_ARTICLE_AUTHOR.getCode()));
+
+        verifyNoInteractions(categoryApi, tagApi);
+    }
+
+    @Test
+    void publishDraftShouldPublishAsPublicArticleAndSetPublishedAtWhenMissing() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.DRAFT)
+                .deleted(false)
+                .build();
+        AtomicReference<Article> publishedArticle = new AtomicReference<>();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+        doAnswer(invocation -> {
+            Article update = invocation.getArgument(0);
+            publishedArticle.set(update);
+            return 1;
+        }).when(articleMapper).updateById(any(Article.class));
+
+        mockMvc.perform(
+                        post("/articles/99/publish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
+
+        Article update = publishedArticle.get();
+        assertEquals(99L, update.getId());
+        assertEquals(ArticleStatus.PUBLISHED, update.getStatus());
+        assertEquals(ArticleVisibility.PUBLIC, update.getVisibility());
+        assertNotNull(update.getPublishedAt());
+        assertNull(update.getUpdatedAt());
+    }
+
+    @Test
+    void publishDraftShouldKeepExistingPublishedAt() throws Exception {
+        LocalDateTime originalPublishedAt = LocalDateTime.of(2026, 1, 2, 3, 4, 5);
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.DRAFT)
+                .publishedAt(originalPublishedAt)
+                .deleted(false)
+                .build();
+        AtomicReference<Article> publishedArticle = new AtomicReference<>();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+        doAnswer(invocation -> {
+            Article update = invocation.getArgument(0);
+            publishedArticle.set(update);
+            return 1;
+        }).when(articleMapper).updateById(any(Article.class));
+
+        mockMvc.perform(
+                        post("/articles/99/publish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
+
+        assertEquals(originalPublishedAt, publishedArticle.get().getPublishedAt());
+    }
+
+    @Test
+    void publishArticleShouldRejectAlreadyPublished() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.PUBLISHED)
+                .deleted(false)
+                .build();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+
+        mockMvc.perform(
+                        post("/articles/99/publish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(BizCode.ARTICLE_ALREADY_PUBLISHED.getCode()));
+
+        verifyNoInteractions(categoryApi, tagApi);
+    }
+
+    @Test
+    void publishArticleShouldRejectNonAuthor() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(999L)
+                .status(ArticleStatus.DRAFT)
+                .deleted(false)
+                .build();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+
+        mockMvc.perform(
+                        post("/articles/99/publish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.NOT_ARTICLE_AUTHOR.getCode()));
+
+        verifyNoInteractions(categoryApi, tagApi);
+    }
+
+    @Test
+    void unpublishArticleShouldTurnPublishedArticleBackToDraftAndKeepPublishedAt() throws Exception {
+        LocalDateTime originalPublishedAt = LocalDateTime.of(2026, 1, 2, 3, 4, 5);
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.PUBLISHED)
+                .publishedAt(originalPublishedAt)
+                .deleted(false)
+                .build();
+        AtomicReference<Article> draftArticle = new AtomicReference<>();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+        doAnswer(invocation -> {
+            Article update = invocation.getArgument(0);
+            draftArticle.set(update);
+            return 1;
+        }).when(articleMapper).updateById(any(Article.class));
+
+        mockMvc.perform(
+                        post("/articles/99/unpublish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
+
+        Article update = draftArticle.get();
+        assertEquals(99L, update.getId());
+        assertEquals(ArticleStatus.DRAFT, update.getStatus());
+        assertNull(update.getPublishedAt());
+        assertNull(update.getUpdatedAt());
+    }
+
+    @Test
+    void unpublishArticleShouldRejectAlreadyDraft() throws Exception {
+        Article article = Article.builder()
+                .id(99L)
+                .authorId(USER_ID)
+                .status(ArticleStatus.DRAFT)
+                .deleted(false)
+                .build();
+
+        when(articleMapper.selectOne(any())).thenReturn(article);
+
+        mockMvc.perform(
+                        post("/articles/99/unpublish")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(BizCode.ARTICLE_ALREADY_DRAFT.getCode()));
+
+        verifyNoInteractions(categoryApi, tagApi);
+    }
+
     private String validCreateBody() {
         return json(Map.of(
                 "title", "Title",
@@ -298,6 +681,17 @@ class ArticleTest {
                 "categoryId", 10L,
                 "tagNames", List.of("Java"),
                 "visibility", ArticleVisibility.PUBLIC.getCode()
+        ));
+    }
+
+    private String validUpdateBody() {
+        return json(Map.of(
+                "title", "Updated title",
+                "content", "updated markdown",
+                "summary", "updated summary",
+                "coverKey", "/updated-cover",
+                "categoryId", 20L,
+                "tagNames", List.of("Writing", "Java")
         ));
     }
 
