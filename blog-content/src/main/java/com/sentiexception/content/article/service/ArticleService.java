@@ -1,6 +1,7 @@
 package com.sentiexception.content.article.service;
 
 import com.sentiexception.content.article.dto.ArticleCreateRequest;
+import com.sentiexception.content.article.dto.ArticleDraftRequest;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
 
 /**
@@ -17,4 +18,13 @@ public interface ArticleService {
      * @return 创建成功后的文章详情
      */
     ArticleDetailVO create(ArticleCreateRequest request);
+
+    /**
+     * 保存一篇 Markdown 草稿文章。
+     * 作者 ID 从当前登录用户上下文获取，文章状态固定为草稿，发布时间保持为空。
+     *
+     * @param request 草稿文章请求体
+     * @return 保存成功后的文章详情
+     */
+    ArticleDetailVO createDraft(ArticleDraftRequest request);
 }

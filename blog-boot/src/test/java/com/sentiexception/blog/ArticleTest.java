@@ -50,6 +50,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -159,6 +160,58 @@ class ArticleTest {
         assertEquals("## hello\ncontent", article.getContent());
         assertNotNull(article.getPublishedAt());
         verify(tagApi).insertArticleTags(99L, tags);
+    }
+
+    @Test
+    void createDraftShouldSaveDraftWithoutPublishedAt() throws Exception {
+        Category category = Category.builder()
+                .id(10L)
+                .name("Tech")
+                .enabled(true)
+                .build();
+        List<Tag> tags = List.of(
+                Tag.builder().id(100L).name("Java").normalizedName("java").build()
+        );
+        AtomicReference<Article> insertedArticle = new AtomicReference<>();
+
+        when(categoryApi.loadEnabledCategory(10L)).thenReturn(category);
+        when(tagApi.loadOrCreateTags(anyList(), eq(USER_ID))).thenReturn(tags);
+        doAnswer(invocation -> {
+            Article article = invocation.getArgument(0);
+            article.setId(1000L);
+            insertedArticle.set(article);
+            return 1;
+        }).when(articleMapper).insert(any(Article.class));
+        when(articleMapper.selectById(1000L)).thenAnswer(_ -> insertedArticle.get());
+
+        mockMvc.perform(
+                        post("/api/articles/drafts")
+                                .header("token", "valid-access-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json(Map.of(
+                                        "title", "Draft Article",
+                                        "content", "## draft\ncontent",
+                                        "summary", "draft summary",
+                                        "coverKey", "/cover/default",
+                                        "categoryId", 10L,
+                                        "tagNames", List.of("Java")
+                                )))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(1000))
+                .andExpect(jsonPath("$.data.authorId").value(USER_ID))
+                .andExpect(jsonPath("$.data.title").value("Draft Article"))
+                .andExpect(jsonPath("$.data.content").value("## draft\ncontent"))
+                .andExpect(jsonPath("$.data.categoryName").value("Tech"))
+                .andExpect(jsonPath("$.data.status").value(ArticleStatus.DRAFT.getCode()));
+
+        Article article = insertedArticle.get();
+        assertEquals(USER_ID, article.getAuthorId());
+        assertEquals(ArticleStatus.DRAFT, article.getStatus());
+        assertEquals("## draft\ncontent", article.getContent());
+        assertNull(article.getPublishedAt());
+        verify(tagApi).insertArticleTags(1000L, tags);
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.content.article.domain.entity.Article;
 import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.dto.ArticleCreateRequest;
+import com.sentiexception.content.article.dto.ArticleDraftRequest;
 import com.sentiexception.content.article.mapper.ArticleMapper;
 import com.sentiexception.content.article.service.ArticleService;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
@@ -43,6 +44,28 @@ public class ArticleServiceImpl implements ArticleService {
                 .status(ArticleStatus.PUBLISHED)
                 .visibility(request.visibility())
                 .publishedAt(LocalDateTime.now())
+                .build();
+        articleMapper.insert(article);
+
+        tagApi.insertArticleTags(article.getId(), tags);
+        return ArticleDetailVO.of(articleMapper.selectById(article.getId()), category, tags);
+    }
+
+    @Override
+    @Transactional
+    public ArticleDetailVO createDraft(ArticleDraftRequest request) {
+        Long authorId = CurrentUser.id();
+        Category category = categoryApi.loadEnabledCategory(request.categoryId());
+        List<Tag> tags = tagApi.loadOrCreateTags(request.tagNames(), authorId);
+
+        Article article = Article.builder()
+                .authorId(authorId)
+                .title(request.title())
+                .summary(request.summary())
+                .coverKey(request.coverKey())
+                .content(request.content())
+                .categoryId(category.getId())
+                .status(ArticleStatus.DRAFT)
                 .build();
         articleMapper.insert(article);
 
