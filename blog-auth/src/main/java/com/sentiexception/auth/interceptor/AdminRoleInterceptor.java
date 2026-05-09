@@ -22,7 +22,7 @@ public class AdminRoleInterceptor implements HandlerInterceptor {
         }
 
         if (!CurrentUser.isAdmin()) {
-            throw new BizException(BizCode.FORBIDDEN);
+            throw new BizException(BizCode.AUTH_ADMIN_REQUIRED);
         }
 
         return true;

@@ -54,6 +54,11 @@
             <artifactId>blog-auth</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.sentiexception</groupId>
+            <artifactId>blog-content</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

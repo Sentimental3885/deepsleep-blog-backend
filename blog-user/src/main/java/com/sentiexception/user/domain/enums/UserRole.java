@@ -1,6 +1,8 @@
 package com.sentiexception.user.domain.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -12,13 +14,16 @@ public enum UserRole {
     USER(1, "普通用户");
 
     @EnumValue
+    @JsonValue
     private final Integer code;
     private final String desc;
 
+    @JsonCreator
     public static UserRole of(Integer code) {
-        if (code == null) {
-            return USER;
+        if (code == null) return USER;
+        for (UserRole role : values()) {
+            if (role.code.equals(code)) return role;
         }
-        return code == 0 ? ADMIN : USER;
+        throw new IllegalArgumentException("无效的用户角色编号：" + code);
     }
 }

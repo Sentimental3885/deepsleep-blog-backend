@@ -1,6 +1,8 @@
 package com.sentiexception.user.domain.enums;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonValue;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -13,13 +15,15 @@ public enum UserStatus {
     DELETED(2, "已删除");
 
     @EnumValue
+    @JsonValue
     private final Integer code;
     private final String desc;
 
+    @JsonCreator
     public static UserStatus of(Integer code) {
-        if (code == null || code == 0) {
-            return NORMAL;
+        for (UserStatus status : values()) {
+            if (status.code.equals(code)) return status;
         }
-        return code == 1 ? BANNED : DELETED;
+        throw new IllegalArgumentException("无效用户状态编号：" + code);
     }
 }

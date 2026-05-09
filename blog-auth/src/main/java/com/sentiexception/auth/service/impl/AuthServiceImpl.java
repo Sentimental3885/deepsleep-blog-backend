@@ -47,14 +47,14 @@ public class AuthServiceImpl implements AuthService {
         JwtPayload jwtPayload =  userAuthApi.loadByUsername(UPLoginRequest.username())
                 .map(info -> {
                     if (!info.isAvailable()) {
-                        throw new BizException(BizCode.USER_NOT_AVAILABLE);
+                        throw new BizException(BizCode.AUTH_USER_NOT_AVAILABLE);
                     }
 
                     if (passwordEncoder.matches(UPLoginRequest.password(), info.passwordHash())) {
                         return info.toJwtPayload();
-                    } else throw new BizException(BizCode.BAD_CREDENTIAL);
+                    } else throw new BizException(BizCode.LOGIN_BAD_CREDENTIAL);
                 })
-                .orElseThrow(() -> new BizException(BizCode.BAD_CREDENTIAL));
+                .orElseThrow(() -> new BizException(BizCode.LOGIN_BAD_CREDENTIAL));
 
         String accessToken = jwtTokenUtils.generateAccessToken(jwtPayload);
         String refreshToken = jwtTokenUtils.generateRefreshToken();
@@ -69,18 +69,18 @@ public class AuthServiceImpl implements AuthService {
 
         Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
         if (userId == null) {
-            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+            throw new BizException(BizCode.AUTH_INVALID_REFRESH_TOKEN);
         }
 
         JwtPayload jwtPayload = userAuthApi.loadTokenById(userId)
                 .map(info -> {
                     if (!info.isAvailable()) {
-                        throw new BizException(BizCode.USER_NOT_AVAILABLE);
+                        throw new BizException(BizCode.AUTH_USER_NOT_AVAILABLE);
                     }
 
                     return info.toJwtPayload();
                 })
-                .orElseThrow(() -> new BizException(BizCode.INVALID_REFRESH_TOKEN));
+                .orElseThrow(() -> new BizException(BizCode.AUTH_INVALID_REFRESH_TOKEN));
 
         String accessToken = jwtTokenUtils.generateAccessToken(jwtPayload);
         String refreshToken = jwtTokenUtils.generateRefreshToken();
@@ -94,7 +94,7 @@ public class AuthServiceImpl implements AuthService {
     public void logout(LogOutRequest request) {
         Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
         if (userId == null) {
-            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+            throw new BizException(BizCode.AUTH_INVALID_REFRESH_TOKEN);
         }
     }
 
@@ -102,7 +102,7 @@ public class AuthServiceImpl implements AuthService {
     public void logoutAll(LogOutRequest request) {
         Long userId = redisOperator.consumeRefreshToken(request.refreshToken());
         if (userId == null) {
-            throw new BizException(BizCode.INVALID_REFRESH_TOKEN);
+            throw new BizException(BizCode.AUTH_INVALID_REFRESH_TOKEN);
         }
         userAuthApi.incrTokenVersion(userId);
         redisOperator.deleteTokenVersionCache(userId);
