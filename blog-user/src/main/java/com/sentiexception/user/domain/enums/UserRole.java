@@ -18,7 +18,7 @@ public enum UserRole {
     private final Integer code;
     private final String desc;
 
-    @JsonCreator
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static UserRole of(Integer code) {
         if (code == null) return USER;
         for (UserRole role : values()) {

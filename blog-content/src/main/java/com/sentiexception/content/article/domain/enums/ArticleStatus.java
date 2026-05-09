@@ -19,7 +19,7 @@ public enum ArticleStatus {
     private final Integer code;
     private final String desc;
 
-    @JsonCreator
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ArticleStatus of(Integer code) {
         if (code == null) return DRAFT;
         for (ArticleStatus status : values()) {

@@ -18,7 +18,7 @@ public enum ArticleVisibility {
     private final Integer code;
     private final String desc;
 
-    @JsonCreator
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ArticleVisibility of(Integer code) {
         if (code == null) return PUBLIC;
         for (ArticleVisibility value : values()) {

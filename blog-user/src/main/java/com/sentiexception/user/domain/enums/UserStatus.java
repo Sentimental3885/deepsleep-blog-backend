@@ -19,7 +19,7 @@ public enum UserStatus {
     private final Integer code;
     private final String desc;
 
-    @JsonCreator
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static UserStatus of(Integer code) {
         for (UserStatus status : values()) {
             if (status.code.equals(code)) return status;

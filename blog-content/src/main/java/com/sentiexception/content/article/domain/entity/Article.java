@@ -20,7 +20,7 @@ public class Article {
     private Long authorId;
     private String title;
     private String summary;
-    private String coverUrl;
+    private String coverKey;
     private String content;
     private Long categoryId;
     private ArticleStatus status;

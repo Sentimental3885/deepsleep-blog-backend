@@ -19,7 +19,7 @@ public enum Gender {
     private final Integer code;
     private final String desc;
 
-    @JsonCreator
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static Gender of(Integer code) {
         if (code == null) return UNKNOWN;
         for (Gender gender : values()) {
