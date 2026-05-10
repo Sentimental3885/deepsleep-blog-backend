@@ -6,6 +6,8 @@ import com.sentiexception.content.article.dto.ArticleDraftRequest;
 import com.sentiexception.content.article.dto.MyArticleQueryParam;
 import com.sentiexception.content.article.dto.ArticleUpdateRequest;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
+import com.sentiexception.content.article.vo.MyArticleListItemVO;
+import com.sentiexception.content.article.vo.PublicArticleListItemVO;
 
 /**
  * 文章用户侧业务服务。
@@ -30,16 +32,6 @@ public interface ArticleService {
      * @return 保存成功后的文章详情
      */
     ArticleDetailVO createDraft(ArticleDraftRequest request);
-
-    /**
-     * 游标分页查询当前登录用户自己的未删除文章。
-     * <p>
-     * 默认查询全部状态，支持按状态、关键词、分类和排序方式过滤，返回结果用于前端下拉加载。
-     *
-     * @param queryParam 我的文章查询参数
-     * @return 游标分页文章详情列表
-     */
-    CursorPageResult<ArticleDetailVO> mine(MyArticleQueryParam queryParam);
 
     /**
      * 编辑当前登录用户自己的文章。
@@ -80,4 +72,11 @@ public interface ArticleService {
      * @param articleId 文章 ID
      */
     void unpublish(Long articleId);
+
+
+    CursorPageResult<MyArticleListItemVO> myArticles(MyArticleQueryParam queryParam);
+
+    CursorPageResult<PublicArticleListItemVO> publicArticles(MyArticleQueryParam queryParam);
+
+    ArticleDetailVO articleDetail(Integer articleId);
 }

@@ -51,12 +51,8 @@ public class UserAuthApiImpl implements UserAuthApi {
     @Override
     public Optional<Integer> getTokenVersion(Long userId) {
         return Optional.ofNullable(
-                userMapper.selectOne(
-                        new LambdaQueryWrapper<User>()
-                                .select(User::getTokenVersion)
-                                .eq(User::getId, userId)
-                )
-        ).map(User::getTokenVersion);
+                userMapper.selectTokenVersionById(userId)
+        );
     }
 
 

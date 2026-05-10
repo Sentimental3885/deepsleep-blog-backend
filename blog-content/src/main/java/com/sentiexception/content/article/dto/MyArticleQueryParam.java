@@ -18,7 +18,7 @@ public record MyArticleQueryParam(
 
     public MyArticleQueryParam {
         if (size == null) size = 10;
-        if (sort == null || sort.isBlank()) sort = ArticleSortType.UPDATED_DESC.getCode();
+        if (sort == null || sort.isBlank()) sort = ArticleSortType.LATEST.getCode();
         else sort = sort.trim();
         if (keyword != null) {
             keyword = keyword.trim();

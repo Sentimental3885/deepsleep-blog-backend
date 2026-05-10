@@ -1,5 +1,6 @@
 package com.sentiexception.auth.controller;
 
+import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.auth.dto.LogOutRequest;
 import com.sentiexception.auth.dto.RefreshTokenRequest;
 import com.sentiexception.auth.dto.UPLoginRequest;
@@ -21,18 +22,21 @@ public class AuthController {
 
     private final AuthService authService;
 
+    @PublicApi
     @PostMapping("/register")
     public Result<AuthResponse> register(@Validated @RequestBody UPRegisterRequest request) {
         AuthResponse response = authService.register(request);
         return Result.success(response);
     }
 
+    @PublicApi
     @PostMapping("/login")
     public Result<AuthResponse> login(@Validated @RequestBody UPLoginRequest request) {
         AuthResponse response = authService.login(request);
         return Result.success(response);
     }
 
+    @PublicApi
     @PostMapping("/refresh")
     public Result<AuthResponse> refresh(@Validated @RequestBody RefreshTokenRequest request) {
         AuthResponse response = authService.refreshToken(request);

@@ -1,5 +1,6 @@
 package com.sentiexception.content.article.controller;
 
+import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.common.result.Result;
 import com.sentiexception.common.page.CursorPageResult;
 import com.sentiexception.content.article.dto.ArticleCreateRequest;
@@ -8,6 +9,8 @@ import com.sentiexception.content.article.dto.MyArticleQueryParam;
 import com.sentiexception.content.article.dto.ArticleUpdateRequest;
 import com.sentiexception.content.article.service.ArticleService;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
+import com.sentiexception.content.article.vo.MyArticleListItemVO;
+import com.sentiexception.content.article.vo.PublicArticleListItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,11 +39,6 @@ public class ArticleController {
         return Result.success(articleService.createDraft(request));
     }
 
-    @GetMapping("/mine")
-    public Result<CursorPageResult<ArticleDetailVO>> mine(@Validated MyArticleQueryParam queryParam) {
-        return Result.success(articleService.mine(queryParam));
-    }
-
     @PutMapping("/{articleId}")
     public Result<ArticleDetailVO> update(
             @PathVariable Long articleId,
@@ -65,5 +63,22 @@ public class ArticleController {
     public Result<Void> unpublish(@PathVariable Long articleId) {
         articleService.unpublish(articleId);
         return Result.ok();
+    }
+
+    @GetMapping("/mine")
+    public Result<CursorPageResult<MyArticleListItemVO>> myArticles(@Validated MyArticleQueryParam queryParam) {
+        return Result.success(articleService.myArticles(queryParam));
+    }
+
+    @PublicApi
+    @GetMapping
+    public Result<CursorPageResult<PublicArticleListItemVO>> publicArticles(@Validated MyArticleQueryParam queryParam) {
+        return Result.success(articleService.publicArticles(queryParam));
+    }
+
+    @PublicApi
+    @GetMapping("/{articleId}")
+    public Result<ArticleDetailVO> articleDetail(@PathVariable Integer articleId) {
+        return Result.success(articleService.articleDetail(articleId));
     }
 }

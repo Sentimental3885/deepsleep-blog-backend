@@ -17,12 +17,14 @@ public final class CurrentUser {
         );
     }
 
-    private static CurrentUserDetails currentUser() {
+    public static boolean isLogin() {
         CurrentUserDetails details = currentUser.get();
-        if (details == null || details.userId == null) {
-            throw new BizException(BizCode.UNAUTHORIZED);
-        }
-        return details;
+        return details != null && details.userId != null;
+    }
+
+    private static CurrentUserDetails currentUser() {
+        if (isLogin()) return currentUser.get();
+        throw new BizException(BizCode.UNAUTHORIZED);
     }
 
     public static Long id() {

@@ -1,5 +1,7 @@
 package com.sentiexception.auth.interceptor;
 
+import com.sentiexception.auth.anno.AdminApi;
+import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
@@ -17,6 +19,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.Objects;
@@ -54,11 +57,15 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             @NonNull Object handler
     ) {
 
+        if (!(handler instanceof HandlerMethod handlerMethod)) {
+            return true;
+        }
+        if (handlerMethod.hasMethodAnnotation(PublicApi.class)) {
+            return true;
+        }
+
         String accessToken = request.getHeader(TOKEN_HEADER);
         if (accessToken == null || accessToken.isBlank()) {
-            if (isPublicContentRequest(request)) {
-                return true;
-            }
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_MISSING);
         }
 
@@ -77,6 +84,11 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             CurrentUser.setDetail(
                     payload.userId(), UserRole.of(payload.role())
             );
+
+            if (handlerMethod.hasMethodAnnotation(AdminApi.class) && !CurrentUser.isAdmin()) {
+                throw new BizException(BizCode.AUTH_ADMIN_REQUIRED);
+            }
+
         } catch (ExpiredJwtException eje) {
             CurrentUser.removeDetail();
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_EXPIRED);
@@ -86,24 +98,6 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
         }
 
         return true;
-    }
-
-    private boolean isPublicContentRequest(HttpServletRequest request) {
-        if (!"GET".equalsIgnoreCase(request.getMethod())) {
-            return false;
-        }
-
-        String path = request.getRequestURI();
-        String contextPath = request.getContextPath();
-        if (contextPath != null && !contextPath.isBlank() && path.startsWith(contextPath)) {
-            path = path.substring(contextPath.length());
-        }
-
-        return path.equals("/api/posts")
-                || (path.matches("/api/posts/[^/]+") && !path.equals("/api/posts/mine"))
-                || path.matches("/api/users/[^/]+/posts")
-                || path.matches("/api/categories/[^/]+/posts")
-                || path.matches("/api/tags/[^/]+/posts");
     }
 
     @Override

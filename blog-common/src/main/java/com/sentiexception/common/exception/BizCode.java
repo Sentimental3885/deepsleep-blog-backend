@@ -22,7 +22,7 @@ public enum BizCode {
     AUTH_ACCESS_TOKEN_INVALID(11003, "AccessToken 无效", 401),
     AUTH_ACCESS_TOKEN_EXPIRED(11004, "Access Token已过期", 401),
     AUTH_INVALID_REFRESH_TOKEN(11005, "Refresh token无效或已过期", 400),
-    AUTH_TOKEN_VERSION_EXPIRED(10006, "登陆状态已过期，请重新登陆", 403),
+    AUTH_TOKEN_VERSION_EXPIRED(11006, "登陆状态已过期，请重新登陆", 403),
     AUTH_USER_NOT_AVAILABLE(11007, "用户状态异常，无法继续操作", 403),
     AUTH_ADMIN_REQUIRED(11008, "需要管理员权限", 403),
     // 登录相关：111xx

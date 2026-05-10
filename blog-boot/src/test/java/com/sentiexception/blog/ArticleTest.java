@@ -1,8 +1,8 @@
 package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sentiexception.auth.config.WebConfig;
-import com.sentiexception.auth.interceptor.AdminRoleInterceptor;
 import com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
@@ -34,14 +34,13 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -132,7 +131,7 @@ class ArticleTest {
             insertedArticle.set(article);
             return 1;
         }).when(articleMapper).insert(any(Article.class));
-        when(articleMapper.selectById(99L)).thenAnswer(_ -> insertedArticle.get());
+        when(articleMapper.selectById(99L)).thenAnswer(invocation -> insertedArticle.get());
 
         mockMvc.perform(
                         post("/articles")
@@ -187,7 +186,7 @@ class ArticleTest {
             insertedArticle.set(article);
             return 1;
         }).when(articleMapper).insert(any(Article.class));
-        when(articleMapper.selectById(1000L)).thenAnswer(_ -> insertedArticle.get());
+        when(articleMapper.selectById(1000L)).thenAnswer(invocation -> insertedArticle.get());
 
         mockMvc.perform(
                         post("/articles/drafts")
@@ -409,7 +408,7 @@ class ArticleTest {
             article.setCategoryId(update.getCategoryId());
             return 1;
         }).when(articleMapper).updateById(any(Article.class));
-        when(articleMapper.selectById(99L)).thenAnswer(_ -> article);
+        when(articleMapper.selectById(99L)).thenAnswer(invocation -> article);
 
         mockMvc.perform(
                         put("/articles/99")
@@ -696,7 +695,11 @@ class ArticleTest {
     }
 
     private String json(Object body) {
-        return objectMapper.writeValueAsString(body);
+        try {
+            return objectMapper.writeValueAsString(body);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private UserAuthInfo normalUser() {
@@ -723,7 +726,6 @@ class ArticleTest {
             ArticleServiceImpl.class,
             WebConfig.class,
             JwtAuthenticationInterceptor.class,
-            AdminRoleInterceptor.class,
             GlobalExceptionHandler.class,
             MockBeansConfig.class
     })

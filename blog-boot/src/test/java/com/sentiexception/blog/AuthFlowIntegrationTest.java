@@ -1,6 +1,7 @@
 package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sentiexception.auth.config.WebConfig;
 import com.sentiexception.auth.controller.AuthController;
 import com.sentiexception.auth.controller.PingController;
@@ -25,15 +26,14 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.Optional;
@@ -101,9 +101,18 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void publicApiShouldBypassAuthentication() throws Exception {
+        mockMvc.perform(get("/ping/public"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
+
+        verifyNoInteractions(jwtTokenUtils, userAuthApi, tokenRedisOperator);
+    }
+
+    @Test
     void logoutAllShouldInvalidateOldAccessToken() throws Exception {
         when(tokenRedisOperator.consumeRefreshToken("refresh-token-1")).thenReturn(1L);
-        doAnswer(_ -> {
+        doAnswer(invocation -> {
             tokenVersion.incrementAndGet();
             return null;
         }).when(userAuthApi).incrTokenVersion(1L);
@@ -111,10 +120,10 @@ class AuthFlowIntegrationTest {
         when(jwtTokenUtils.parse("old-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
         when(userAuthApi.loadTokenById(1L))
-                .thenAnswer(_ -> Optional.of(normalUser(tokenVersion.get())));
+                .thenAnswer(invocation -> Optional.of(normalUser(tokenVersion.get())));
         when(tokenRedisOperator.getTokenVersion(1L)).thenReturn(Optional.empty());
         when(userAuthApi.getTokenVersion(1L))
-                .thenAnswer(_ -> Optional.of(tokenVersion.get()));
+                .thenAnswer(invocation -> Optional.of(tokenVersion.get()));
 
         mockMvc.perform(
                         post("/auth/logout-all")
@@ -176,7 +185,24 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.code").value(BizCode.AUTH_USER_NOT_AVAILABLE.getCode()));
     }
 
-    private String json(Object body) {
+    @Test
+    void adminApiShouldRejectNonAdminUser() throws Exception {
+        when(jwtTokenUtils.parse("user-access-token"))
+                .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
+        when(userAuthApi.loadTokenById(1L))
+                .thenReturn(Optional.of(normalUser(tokenVersion.get())));
+        when(tokenRedisOperator.getTokenVersion(1L))
+                .thenReturn(Optional.of(tokenVersion.get()));
+
+        mockMvc.perform(
+                        get("/ping/admin")
+                                .header("token", "user-access-token")
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.AUTH_ADMIN_REQUIRED.getCode()));
+    }
+
+    private String json(Object body) throws Exception {
         return objectMapper.writeValueAsString(body);
     }
 
@@ -216,7 +242,6 @@ class AuthFlowIntegrationTest {
             AuthServiceImpl.class,
             WebConfig.class,
             com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
-            com.sentiexception.auth.interceptor.AdminRoleInterceptor.class,
             GlobalExceptionHandler.class,
             MockBeansConfig.class
     })

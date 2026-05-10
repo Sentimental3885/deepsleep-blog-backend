@@ -1,5 +1,7 @@
 package com.sentiexception.auth.controller;
 
+import com.sentiexception.auth.anno.AdminApi;
+import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.common.result.Result;
 import com.sentiexception.user.domain.enums.UserRole;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/ping")
 public class PingController {
 
+    @PublicApi
     @GetMapping("/public")
     public Result<Void> publicPing() {
         return Result.success(null, "public ping successfully");
@@ -23,6 +26,7 @@ public class PingController {
                 + CurrentUser.id() + " !");
     }
 
+    @AdminApi
     @GetMapping("/admin")
     public Result<Void> adminPing() {
         return Result.success(null, "admin ping successfully. Welcome, ADMIN " + CurrentUser.id() + " !");
