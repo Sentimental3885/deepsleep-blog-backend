@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.content.tag.api.TagApi;
+import com.sentiexception.content.tag.api.model.TagInfo;
 import com.sentiexception.content.tag.domain.entity.ArticleTag;
 import com.sentiexception.content.tag.domain.entity.Tag;
 import com.sentiexception.content.tag.domain.enums.TagStatus;
+import com.sentiexception.content.tag.dto.ArticleTagRow;
 import com.sentiexception.content.tag.mapper.ArticleTagMapper;
 import com.sentiexception.content.tag.mapper.TagMapper;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -162,5 +165,21 @@ public class TagApiImpl implements TagApi {
                             .setSql("article_count = case when coalesce(article_count, 0) > 0 then article_count - 1 else 0 end")
             );
         }
+    }
+
+    @Override
+    public Map<Long, List<TagInfo>> selectArticleTagsBatch(List<Long> articleIds) {
+        if (articleIds == null || articleIds.isEmpty()) return Map.of();
+
+        List<ArticleTagRow> rows = articleTagMapper.selectArticleTagsByArticleIds(articleIds);
+
+        return rows.stream()
+                .collect(Collectors.groupingBy(
+                        ArticleTagRow::articleId,
+                        Collectors.mapping(
+                                row -> new TagInfo(row.tagId(), row.tagName()),
+                                Collectors.toList()
+                        )
+                ));
     }
 }

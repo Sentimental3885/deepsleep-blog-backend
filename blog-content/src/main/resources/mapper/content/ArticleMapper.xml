@@ -5,6 +5,75 @@
 
 <mapper namespace="com.sentiexception.content.article.mapper.ArticleMapper">
 
-    <!-- SQL 写在这里 -->
+    <select id="selectMyArticleCursorPage"
+            resultType="com.sentiexception.content.article.dto.MyArticleListItemRow">
+        SELECT
+        a.id AS id,
+        a.title AS title,
+        a.summary AS summary,
+        a.cover_key AS coverKey,
+        a.category_id AS categoryId,
+        c.name AS categoryName,
+        a.status AS status,
+        a.visibility AS visibility,
+        a.view_count AS viewCount,
+        a.like_count AS likeCount,
+        a.comment_count AS commentCount,
+        a.hot_score AS hotScore,
+        a.published_at AS publishedAt,
+        a.created_at AS createdAt,
+        a.updated_at AS updatedAt
+        FROM article a
+        LEFT JOIN category c ON a.category_id = c.id
+        WHERE a.author_id = #{authorId}
+        AND a.deleted = 0
 
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+
+        <if test="categoryId != null">
+            AND a.category_id = #{categoryId}
+        </if>
+
+        <if test="keyword != null and keyword != ''">
+            AND (
+            a.title LIKE CONCAT('%', #{keyword}, '%')
+            OR a.summary LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+
+        <choose>
+            <when test="sort == 0 and lastSortValue != null and lastId != null">
+                AND (
+                a.created_at &lt; FROM_UNIXTIME(#{lastSortValue})
+                OR (
+                a.created_at = FROM_UNIXTIME(#{lastSortValue})
+                AND a.id &lt; #{lastId}
+                )
+                )
+            </when>
+
+            <when test="sort == 1 and lastSortValue != null and lastId != null">
+                AND (
+                a.hot_score &lt; #{lastSortValue}
+                OR (
+                a.hot_score = #{lastSortValue}
+                AND a.id &lt; #{lastId}
+                )
+                )
+            </when>
+        </choose>
+
+        <choose>
+            <when test="sort == 1">
+                ORDER BY a.hot_score DESC, a.id DESC
+            </when>
+            <otherwise>
+                ORDER BY a.created_at DESC, a.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
 </mapper>

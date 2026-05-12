@@ -17,9 +17,9 @@ public class CursorTest {
         System.out.println(encoded);
 
         Cursor decoded = CursorUtils.decodeCursor(encoded);
-        System.out.println(c.lastSortTime() + "_" + c.lastId());
-        System.out.println(decoded.lastSortTime() + "_" + decoded.lastId());
+        System.out.println(c.lastSortValue() + "_" + c.lastId());
+        System.out.println(decoded.lastSortValue() + "_" + decoded.lastId());
 
-        assert c.lastSortTime().isEqual(decoded.lastSortTime());
+        assert c.lastSortValue().equals(decoded.lastSortValue());
     }
 }

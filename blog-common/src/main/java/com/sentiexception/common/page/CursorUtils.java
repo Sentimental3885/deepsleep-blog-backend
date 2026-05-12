@@ -36,7 +36,7 @@ public final class CursorUtils {
                 throw new IllegalArgumentException("游标格式错误");
             }
 
-            String lastSortValue = raw.substring(0, separatorIndex);
+            Long lastSortValue = Long.valueOf(raw.substring(0, separatorIndex));
             Long lastId = Long.valueOf(raw.substring(separatorIndex + 1));
 
             return new Cursor(lastSortValue, lastId);

@@ -13,13 +13,12 @@ public record MyArticleQueryParam(
         Integer status,
         String keyword,
         Long categoryId,
-        String sort
+        Integer sort
 ) {
 
     public MyArticleQueryParam {
         if (size == null) size = 10;
-        if (sort == null || sort.isBlank()) sort = ArticleSortType.LATEST.getCode();
-        else sort = sort.trim();
+        if (sort == null) sort = ArticleSortType.LATEST.getCode();
         if (keyword != null) {
             keyword = keyword.trim();
             if (keyword.isBlank()) keyword = null;

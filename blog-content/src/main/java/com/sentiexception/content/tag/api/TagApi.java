@@ -1,5 +1,6 @@
 package com.sentiexception.content.tag.api;
 
+import com.sentiexception.content.tag.api.model.TagInfo;
 import com.sentiexception.content.tag.domain.entity.Tag;
 
 import java.util.List;
@@ -52,4 +53,11 @@ public interface TagApi {
      * @param articleId 文章 ID
      */
     void deleteArticleTags(Long articleId);
+
+    /**
+     * 根据文章Id批量查询对应标签。
+     *
+     * @param articleIds 文章ID
+     */
+    Map<Long, List<TagInfo>> selectArticleTagsBatch(List<Long> articleIds);
 }

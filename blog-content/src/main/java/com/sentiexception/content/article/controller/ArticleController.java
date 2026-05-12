@@ -1,26 +1,16 @@
 package com.sentiexception.content.article.controller;
 
 import com.sentiexception.auth.anno.PublicApi;
-import com.sentiexception.common.result.Result;
 import com.sentiexception.common.page.CursorPageResult;
-import com.sentiexception.content.article.dto.ArticleCreateRequest;
-import com.sentiexception.content.article.dto.ArticleDraftRequest;
-import com.sentiexception.content.article.dto.MyArticleQueryParam;
-import com.sentiexception.content.article.dto.ArticleUpdateRequest;
+import com.sentiexception.common.result.Result;
+import com.sentiexception.content.article.dto.*;
 import com.sentiexception.content.article.service.ArticleService;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
 import com.sentiexception.content.article.vo.MyArticleListItemVO;
 import com.sentiexception.content.article.vo.PublicArticleListItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/articles")
@@ -72,7 +62,7 @@ public class ArticleController {
 
     @PublicApi
     @GetMapping
-    public Result<CursorPageResult<PublicArticleListItemVO>> publicArticles(@Validated MyArticleQueryParam queryParam) {
+    public Result<CursorPageResult<PublicArticleListItemVO>> publicArticles(@Validated PublicArticleQueryParam queryParam) {
         return Result.success(articleService.publicArticles(queryParam));
     }
 

@@ -14,4 +14,8 @@ public record CursorPageResult<T> (
                 hasMore
         );
     }
+
+    public static <T> CursorPageResult<T> emptyPage() {
+        return new CursorPageResult<>(List.of(), (String) null, false);
+    }
 }

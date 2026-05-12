@@ -1,22 +1,27 @@
 package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sentiexception.auth.config.WebConfig;
 import com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
+import com.sentiexception.common.page.Cursor;
+import com.sentiexception.common.page.CursorUtils;
 import com.sentiexception.content.article.controller.ArticleController;
 import com.sentiexception.content.article.domain.entity.Article;
 import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.domain.enums.ArticleVisibility;
+import com.sentiexception.content.article.dto.ArticleSortType;
+import com.sentiexception.content.article.dto.MyArticleListItemRow;
 import com.sentiexception.content.article.mapper.ArticleMapper;
 import com.sentiexception.content.article.service.impl.ArticleServiceImpl;
 import com.sentiexception.content.category.api.CategoryApi;
 import com.sentiexception.content.category.domain.entity.Category;
 import com.sentiexception.content.tag.api.TagApi;
+import com.sentiexception.content.tag.api.model.TagInfo;
 import com.sentiexception.content.tag.domain.entity.Tag;
 import com.sentiexception.framework.exception.GlobalExceptionHandler;
+import com.sentiexception.infrastructure.file.storage.FileStorage;
 import com.sentiexception.infrastructure.jwt.api.JwtPayload;
 import com.sentiexception.infrastructure.jwt.api.JwtTokenUtils;
 import com.sentiexception.infrastructure.jwt.redis.TokenRedisOperator;
@@ -34,13 +39,14 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -48,22 +54,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -98,9 +92,12 @@ class ArticleTest {
     @Autowired
     private TagApi tagApi;
 
+    @Autowired
+    private FileStorage fileStorage;
+
     @BeforeEach
     void setUp() {
-        reset(jwtTokenUtils, tokenRedisOperator, userAuthApi, articleMapper, categoryApi, tagApi);
+        reset(jwtTokenUtils, tokenRedisOperator, userAuthApi, articleMapper, categoryApi, tagApi, fileStorage);
 
         when(jwtTokenUtils.parse("valid-access-token"))
                 .thenReturn(new JwtPayload(USER_ID, UserRole.USER.getCode(), TOKEN_VERSION));
@@ -296,43 +293,72 @@ class ArticleTest {
     @Test
     void mineArticlesShouldReturnCursorPageOfCurrentUserArticles() throws Exception {
         LocalDateTime now = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
-        List<Article> articles = List.of(
-                Article.builder()
+        List<MyArticleListItemRow> rows = List.of(
+                MyArticleListItemRow.builder()
                         .id(30L)
-                        .authorId(USER_ID)
                         .title("hello one")
-                        .content("markdown")
                         .summary("summary")
+                        .coverKey("cover-30")
                         .categoryId(10L)
+                        .categoryName("Tech")
                         .status(ArticleStatus.PUBLISHED)
+                        .visibility(ArticleVisibility.PUBLIC)
+                        .viewCount(10L)
+                        .likeCount(2L)
+                        .commentCount(1L)
+                        .hotScore(13L)
+                        .createdAt(now)
                         .updatedAt(now)
-                        .deleted(false)
                         .build(),
-                Article.builder()
+                MyArticleListItemRow.builder()
                         .id(29L)
-                        .authorId(USER_ID)
                         .title("hello two")
-                        .content("markdown")
                         .summary("summary")
+                        .coverKey("cover-29")
                         .categoryId(10L)
+                        .categoryName("Tech")
                         .status(ArticleStatus.DRAFT)
+                        .visibility(ArticleVisibility.PRIVATE)
+                        .viewCount(9L)
+                        .likeCount(2L)
+                        .commentCount(1L)
+                        .hotScore(12L)
+                        .createdAt(now.minusMinutes(1))
                         .updatedAt(now.minusMinutes(1))
-                        .deleted(false)
                         .build(),
-                Article.builder()
+                MyArticleListItemRow.builder()
                         .id(28L)
-                        .authorId(USER_ID)
                         .title("hello three")
-                        .content("markdown")
                         .summary("summary")
+                        .coverKey("cover-28")
                         .categoryId(10L)
+                        .categoryName("Tech")
                         .status(ArticleStatus.BLOCKED)
+                        .visibility(ArticleVisibility.PRIVATE)
+                        .viewCount(8L)
+                        .likeCount(2L)
+                        .commentCount(1L)
+                        .hotScore(11L)
+                        .createdAt(now.minusMinutes(2))
                         .updatedAt(now.minusMinutes(2))
-                        .deleted(false)
                         .build()
         );
 
-        when(articleMapper.selectList(any())).thenReturn(articles);
+        when(articleMapper.selectMyArticleCursorPage(
+                eq(USER_ID),
+                eq(ArticleStatus.PUBLISHED.getCode()),
+                eq("hello"),
+                eq(10L),
+                eq(ArticleSortType.LATEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(3)
+        )).thenReturn(rows);
+        when(tagApi.selectArticleTagsBatch(List.of(30L, 29L)))
+                .thenReturn(Map.of(30L, List.of(new TagInfo(100L, "Java"))));
+        when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        String expectedNextCursor = CursorUtils.encodeCursor(new Cursor(now.minusMinutes(1), 29L));
 
         mockMvc.perform(
                         get("/articles/mine")
@@ -341,24 +367,37 @@ class ArticleTest {
                                 .param("status", "1")
                                 .param("keyword", " hello ")
                                 .param("categoryId", "10")
-                                .param("sort", "updated_desc")
+                                .param("sort", ArticleSortType.LATEST.getCode().toString())
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
                 .andExpect(jsonPath("$.data.items.length()").value(2))
                 .andExpect(jsonPath("$.data.items[0].id").value(30))
-                .andExpect(jsonPath("$.data.items[0].authorId").value(USER_ID))
+                .andExpect(jsonPath("$.data.items[0].coverUrl").value("https://cdn/cover-30"))
+                .andExpect(jsonPath("$.data.items[0].tags[0].name").value("Java"))
+                .andExpect(jsonPath("$.data.items[1].tags.length()").value(0))
                 .andExpect(jsonPath("$.data.items[1].id").value(29))
                 .andExpect(jsonPath("$.data.hasMore").value(true))
-                .andExpect(jsonPath("$.data.nextCursor").isNotEmpty());
+                .andExpect(jsonPath("$.data.nextCursor").value(expectedNextCursor));
     }
 
     @Test
-    void mineArticlesShouldFilterDraftWhenSortByPublishedAt() throws Exception {
+    void mineArticlesShouldReturnEmptyCursorPageWhenNoRows() throws Exception {
+        when(articleMapper.selectMyArticleCursorPage(
+                eq(USER_ID),
+                eq(ArticleStatus.DRAFT.getCode()),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.LATEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(11)
+        )).thenReturn(List.of());
+
         mockMvc.perform(
                         get("/articles/mine")
                                 .header("token", "valid-access-token")
-                                .param("sort", "published_desc")
+                                .param("sort", ArticleSortType.LATEST.getCode().toString())
                                 .param("status", ArticleStatus.DRAFT.getCode().toString())
                 )
                 .andExpect(status().isOk())
@@ -367,7 +406,118 @@ class ArticleTest {
                 .andExpect(jsonPath("$.data.hasMore").value(false))
                 .andExpect(jsonPath("$.data.nextCursor").doesNotExist());
 
-        verify(articleMapper, never()).selectList(any());
+        verifyNoInteractions(tagApi, fileStorage);
+    }
+
+    @Test
+    void mineArticlesShouldPassDecodedCreatedAtCursorToMapper() throws Exception {
+        LocalDateTime cursorTime = LocalDateTime.of(2026, 5, 9, 13, 30, 0);
+        Cursor cursor = new Cursor(cursorTime, 29L);
+
+        when(articleMapper.selectMyArticleCursorPage(
+                eq(USER_ID),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.LATEST.getCode()),
+                eq(cursor.lastSortValue()),
+                eq(29L),
+                eq(11)
+        )).thenReturn(List.of());
+
+        mockMvc.perform(
+                        get("/articles/mine")
+                                .header("token", "valid-access-token")
+                                .param("cursor", CursorUtils.encodeCursor(cursor))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(0))
+                .andExpect(jsonPath("$.data.hasMore").value(false));
+    }
+
+    @Test
+    void mineArticlesShouldBuildHotScoreCursorWhenSortByHottest() throws Exception {
+        LocalDateTime now = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        List<MyArticleListItemRow> rows = List.of(
+                MyArticleListItemRow.builder()
+                        .id(30L)
+                        .title("hot one")
+                        .summary("summary")
+                        .coverKey("cover-30")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .status(ArticleStatus.PUBLISHED)
+                        .visibility(ArticleVisibility.PUBLIC)
+                        .viewCount(20L)
+                        .likeCount(10L)
+                        .commentCount(5L)
+                        .hotScore(100L)
+                        .createdAt(now)
+                        .updatedAt(now)
+                        .build(),
+                MyArticleListItemRow.builder()
+                        .id(29L)
+                        .title("hot two")
+                        .summary("summary")
+                        .coverKey("cover-29")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .status(ArticleStatus.PUBLISHED)
+                        .visibility(ArticleVisibility.PUBLIC)
+                        .viewCount(15L)
+                        .likeCount(8L)
+                        .commentCount(3L)
+                        .hotScore(90L)
+                        .createdAt(now.minusMinutes(1))
+                        .updatedAt(now.minusMinutes(1))
+                        .build(),
+                MyArticleListItemRow.builder()
+                        .id(28L)
+                        .title("hot three")
+                        .summary("summary")
+                        .coverKey("cover-28")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .status(ArticleStatus.PUBLISHED)
+                        .visibility(ArticleVisibility.PUBLIC)
+                        .viewCount(12L)
+                        .likeCount(6L)
+                        .commentCount(2L)
+                        .hotScore(80L)
+                        .createdAt(now.minusMinutes(2))
+                        .updatedAt(now.minusMinutes(2))
+                        .build()
+        );
+
+        when(articleMapper.selectMyArticleCursorPage(
+                eq(USER_ID),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.HOTTEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(3)
+        )).thenReturn(rows);
+        when(tagApi.selectArticleTagsBatch(List.of(30L, 29L))).thenReturn(Map.of());
+        when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        get("/articles/mine")
+                                .header("token", "valid-access-token")
+                                .param("size", "2")
+                                .param("sort", ArticleSortType.HOTTEST.getCode().toString())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].id").value(30))
+                .andExpect(jsonPath("$.data.items[1].id").value(29))
+                .andExpect(jsonPath("$.data.hasMore").value(true))
+                .andExpect(jsonPath("$.data.nextCursor").value(
+                        CursorUtils.encodeCursor(new Cursor(90L, 29L))
+                ));
     }
 
     @Test
@@ -763,6 +913,11 @@ class ArticleTest {
         @Bean
         TagApi tagApi() {
             return Mockito.mock(TagApi.class);
+        }
+
+        @Bean
+        FileStorage fileStorage() {
+            return Mockito.mock(FileStorage.class);
         }
     }
 }

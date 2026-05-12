@@ -1,4 +1,4 @@
-package com.sentiexception.content.category.impl;
+package com.sentiexception.content.category.api.impl;
 
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;

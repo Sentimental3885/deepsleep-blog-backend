@@ -13,13 +13,12 @@ public record PublicArticleQueryParam(
         Long categoryId,
         Long tagId,
         Long authorId, // 作者Id：主要用于某用户点进其他用户的空间时，查询这个用户的所有文章。
-        String sort
+        Integer sort
 ) {
 
     public PublicArticleQueryParam {
         if (size == null) size = 10;
-        if (sort == null || sort.isBlank()) sort = ArticleSortType.LATEST.getCode();
-        else sort = sort.trim();
+        if (sort == null) sort = ArticleSortType.LATEST.getCode();
         if (keyword != null) {
             keyword = keyword.trim();
             if (keyword.isBlank()) keyword = null;

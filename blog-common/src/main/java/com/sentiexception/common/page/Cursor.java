@@ -1,14 +1,13 @@
 package com.sentiexception.common.page;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
-public record Cursor(String lastSortValue, Long lastId) {
+public record Cursor(Long lastSortValue, Long lastId) {
+
+    private static final ZoneId APP_ZONE = ZoneId.of("Asia/Shanghai");
 
     public Cursor(LocalDateTime lastSortTime, Long lastId) {
-        this(lastSortTime == null ? null : lastSortTime.toString(), lastId);
-    }
-
-    public LocalDateTime lastSortTime() {
-        return LocalDateTime.parse(lastSortValue);
+        this(lastSortTime == null ? null : lastSortTime.atZone(APP_ZONE).toEpochSecond(), lastId);
     }
 }

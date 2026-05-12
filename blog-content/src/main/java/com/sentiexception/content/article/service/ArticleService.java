@@ -1,10 +1,7 @@
 package com.sentiexception.content.article.service;
 
 import com.sentiexception.common.page.CursorPageResult;
-import com.sentiexception.content.article.dto.ArticleCreateRequest;
-import com.sentiexception.content.article.dto.ArticleDraftRequest;
-import com.sentiexception.content.article.dto.MyArticleQueryParam;
-import com.sentiexception.content.article.dto.ArticleUpdateRequest;
+import com.sentiexception.content.article.dto.*;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
 import com.sentiexception.content.article.vo.MyArticleListItemVO;
 import com.sentiexception.content.article.vo.PublicArticleListItemVO;
@@ -74,9 +71,34 @@ public interface ArticleService {
     void unpublish(Long articleId);
 
 
+    /**
+     * 游标分页查询当前登录用户自己的文章列表。
+     * <p>
+     * 查询范围限定为当前用户未删除文章，支持按状态、关键词、分类过滤，
+     * 并按创建时间或热度进行稳定排序。
+     *
+     * @param queryParam 我的文章列表查询参数
+     * @return 当前用户文章游标分页结果
+     */
     CursorPageResult<MyArticleListItemVO> myArticles(MyArticleQueryParam queryParam);
 
-    CursorPageResult<PublicArticleListItemVO> publicArticles(MyArticleQueryParam queryParam);
+    /**
+     * 游标分页查询公开文章列表。
+     * <p>
+     * 面向未登录或已登录用户的公开浏览场景，支持关键词、分类、标签、作者和排序条件过滤。
+     *
+     * @param queryParam 公开文章列表查询参数
+     * @return 公开文章游标分页结果
+     */
+    CursorPageResult<PublicArticleListItemVO> publicArticles(PublicArticleQueryParam queryParam);
 
+    /**
+     * 查询公开文章详情。
+     * <p>
+     * 用于文章浏览页展示文章正文、分类、标签等详情信息。
+     *
+     * @param articleId 文章 ID
+     * @return 文章详情
+     */
     ArticleDetailVO articleDetail(Integer articleId);
 }

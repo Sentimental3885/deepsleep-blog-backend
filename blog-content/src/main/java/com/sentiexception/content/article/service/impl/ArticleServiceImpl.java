@@ -4,35 +4,38 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
+import com.sentiexception.common.page.Cursor;
 import com.sentiexception.common.page.CursorPageResult;
 import com.sentiexception.content.article.domain.entity.Article;
 import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.domain.enums.ArticleVisibility;
-import com.sentiexception.content.article.dto.ArticleCreateRequest;
-import com.sentiexception.content.article.dto.ArticleDraftRequest;
-import com.sentiexception.content.article.dto.MyArticleQueryParam;
-import com.sentiexception.content.article.dto.ArticleUpdateRequest;
+import com.sentiexception.content.article.dto.*;
 import com.sentiexception.content.article.mapper.ArticleMapper;
 import com.sentiexception.content.article.service.ArticleService;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
+import com.sentiexception.content.article.vo.ArticleTagVO;
 import com.sentiexception.content.article.vo.MyArticleListItemVO;
 import com.sentiexception.content.article.vo.PublicArticleListItemVO;
 import com.sentiexception.content.category.api.CategoryApi;
 import com.sentiexception.content.category.domain.entity.Category;
 import com.sentiexception.content.tag.api.TagApi;
+import com.sentiexception.content.tag.api.model.TagInfo;
 import com.sentiexception.content.tag.domain.entity.Tag;
+import com.sentiexception.infrastructure.file.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class ArticleServiceImpl implements ArticleService {
 
     private final ArticleMapper articleMapper;
+    private final FileStorage fileStorageApi;
     private final CategoryApi categoryApi;
     private final TagApi tagApi;
 
@@ -179,12 +182,92 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public CursorPageResult<MyArticleListItemVO> myArticles(MyArticleQueryParam queryParam) {
+        Long authorId = CurrentUser.id();
 
-        return null;
+        ArticleStatus status = queryParam.articleStatus();
+        ArticleSortType sortType = queryParam.sortType();
+        Cursor cursor = queryParam.decodedCursor();
+
+        Long lastSortValue = null, lastId = null;
+        if (cursor != null) {
+            lastSortValue = cursor.lastSortValue();
+            lastId = cursor.lastId();
+        }
+
+        Integer size = queryParam.size();
+        Integer limit = size + 1;
+
+        List<MyArticleListItemRow> rows = articleMapper.selectMyArticleCursorPage(
+                authorId,
+                status == null ? null : status.getCode(),
+                queryParam.keyword(),
+                queryParam.categoryId(),
+                sortType.getCode(),
+                lastSortValue,
+                lastId,
+                limit
+        );
+
+        boolean hasMore = rows.size() > size;
+        if (hasMore) rows = rows.subList(0, size);
+
+        Cursor nextCursor = null;
+        if (hasMore) {
+            nextCursor = buildNextCursor(rows.getLast(), sortType);
+        }
+
+        if (rows.isEmpty()) return CursorPageResult.emptyPage();
+
+        List<Long> articleIds = rows.stream()
+                .map(MyArticleListItemRow::id).toList();
+        Map<Long, List<TagInfo>> articleTagMap = tagApi.selectArticleTagsBatch(articleIds);
+
+        List<MyArticleListItemVO> items = rows.stream()
+                .map(row -> toMyArticleListItemVO(row, articleTagMap.getOrDefault(row.id(), List.of())))
+                .toList();
+
+        return new CursorPageResult<>(items, nextCursor, hasMore);
+    }
+
+    private MyArticleListItemVO toMyArticleListItemVO(MyArticleListItemRow row, List<TagInfo> articleTagInfo) {
+        String coverUrl = fileStorageApi.getUrl(row.coverKey());
+        List<ArticleTagVO> tags = articleTagInfo.stream()
+                .map(info -> new ArticleTagVO(info.id(), info.name()))
+                .toList();
+
+        ArticleStatus status = row.status();
+        ArticleVisibility visibility = row.visibility();
+
+        return MyArticleListItemVO.builder()
+                .id(row.id())
+                .title(row.title())
+                .summary(row.summary())
+                .coverUrl(coverUrl)
+                .categoryId(row.categoryId())
+                .categoryName(row.categoryName())
+                .tags(tags)
+                .status(status.getCode())
+                .statusDesc(status.getDesc())
+                .visibility(visibility.getCode())
+                .visibilityDesc(visibility.getDesc())
+                .viewCount(row.viewCount())
+                .likeCount(row.likeCount())
+                .commentCount(row.commentCount())
+                .publishedAt(row.publishedAt())
+                .createdAt(row.createdAt())
+                .updatedAt(row.updatedAt())
+                .build();
+    }
+
+    private Cursor buildNextCursor(MyArticleListItemRow lastRow, ArticleSortType sortType) {
+        return switch (sortType) {
+            case LATEST -> new Cursor(lastRow.createdAt(), lastRow.id());
+            case HOTTEST -> new Cursor(lastRow.hotScore(), lastRow.id());
+        };
     }
 
     @Override
-    public CursorPageResult<PublicArticleListItemVO> publicArticles(MyArticleQueryParam queryParam) {
+    public CursorPageResult<PublicArticleListItemVO> publicArticles(PublicArticleQueryParam queryParam) {
 
         return null;
     }
