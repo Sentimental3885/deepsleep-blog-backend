@@ -53,8 +53,7 @@ class AuthFlowIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     private UserRegisterApi userRegisterApi;

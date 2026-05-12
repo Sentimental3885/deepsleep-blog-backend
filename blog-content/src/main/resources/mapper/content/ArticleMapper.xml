@@ -159,4 +159,39 @@
 
         LIMIT #{limit}
     </select>
+
+    <select id="selectArticleDetailById"
+            resultType="com.sentiexception.content.article.dto.ArticleDetailRow">
+        SELECT
+        a.id AS id,
+        a.title AS title,
+        a.content AS content,
+        a.summary AS summary,
+        a.cover_key AS coverKey,
+        a.author_id AS authorId,
+        COALESCE(up.nickname, u.username) AS authorName,
+        a.category_id AS categoryId,
+        c.name AS categoryName,
+        a.status AS status,
+        a.visibility AS visibility,
+        a.deleted AS deleted,
+        a.view_count AS viewCount,
+        a.like_count AS likeCount,
+        a.comment_count AS commentCount,
+        a.created_at AS createdAt,
+        a.updated_at AS updatedAt,
+        a.published_at AS publishedAt
+        FROM article a
+        LEFT JOIN category c ON a.category_id = c.id
+        LEFT JOIN user u ON a.author_id = u.id
+        LEFT JOIN user_profile up ON a.author_id = up.user_id
+        WHERE a.id = #{articleId}
+        LIMIT 1
+    </select>
+
+    <update id="increaseViewCount">
+        UPDATE article
+        SET view_count = IFNULL(view_count, 0) + 1
+        WHERE id = #{articleId}
+    </update>
 </mapper>

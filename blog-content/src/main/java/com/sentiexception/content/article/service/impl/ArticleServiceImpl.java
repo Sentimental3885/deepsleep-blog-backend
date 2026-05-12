@@ -346,9 +346,68 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public ArticleDetailVO articleDetail(Integer articleId) {
+    public ArticleDetailVO articleDetail(Long articleId) {
+        ArticleDetailRow row = articleMapper.selectArticleDetailById(articleId);
+        if (row == null) {
+            throw new BizException(BizCode.ARTICLE_NOT_FOUND);
+        }
+        if (Boolean.TRUE.equals(row.deleted())) {
+            throw new BizException(BizCode.ARTICLE_DELETED);
+        }
+        if (!canViewArticleDetail(row)) {
+            if (row.status() == ArticleStatus.BLOCKED) {
+                throw new BizException(BizCode.ARTICLE_BLOCKED);
+            }
+            throw new BizException(BizCode.ARTICLE_NOT_PUBLISHED);
+        }
 
-        return null;
+        articleMapper.increaseViewCount(articleId);
+        Map<Long, List<TagInfo>> articleTagMap = tagApi.selectArticleTagsBatch(List.of(articleId));
+        return toArticleDetailVO(row, articleTagMap.getOrDefault(articleId, List.of()));
+    }
+
+    private boolean canViewArticleDetail(ArticleDetailRow row) {
+        if (CurrentUser.isLogin() && CurrentUser.isAdmin()) {
+            return true;
+        }
+
+        boolean publicVisible = row.status() == ArticleStatus.PUBLISHED
+                && row.visibility() == ArticleVisibility.PUBLIC;
+        if (publicVisible) {
+            return true;
+        }
+
+        return CurrentUser.isLogin()
+                && CurrentUser.id().equals(row.authorId())
+                && row.status() != ArticleStatus.BLOCKED;
+    }
+
+    private ArticleDetailVO toArticleDetailVO(ArticleDetailRow row, List<TagInfo> articleTagInfo) {
+        List<ArticleTagVO> tags = articleTagInfo.stream()
+                .map(info -> new ArticleTagVO(info.id(), info.name()))
+                .toList();
+
+        Long viewCount = row.viewCount() == null ? 1L : row.viewCount() + 1;
+
+        return new ArticleDetailVO(
+                row.id(),
+                row.title(),
+                row.content(),
+                row.summary(),
+                row.coverKey(),
+                row.authorId(),
+                row.authorName(),
+                row.categoryId(),
+                row.categoryName(),
+                tags,
+                row.status(),
+                viewCount,
+                row.likeCount(),
+                row.commentCount(),
+                row.createdAt(),
+                row.updatedAt(),
+                row.publishedAt()
+        );
     }
 
 }

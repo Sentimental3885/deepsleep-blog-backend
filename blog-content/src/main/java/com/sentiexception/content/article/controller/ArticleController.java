@@ -68,7 +68,7 @@ public class ArticleController {
 
     @PublicApi
     @GetMapping("/{articleId}")
-    public Result<ArticleDetailVO> articleDetail(@PathVariable Integer articleId) {
+    public Result<ArticleDetailVO> articleDetail(@PathVariable Long articleId) {
         return Result.success(articleService.articleDetail(articleId));
     }
 }

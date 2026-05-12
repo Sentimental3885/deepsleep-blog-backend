@@ -1,20 +1,26 @@
 package com.sentiexception.content.article.service;
 
 import com.sentiexception.common.page.CursorPageResult;
-import com.sentiexception.content.article.dto.*;
+import com.sentiexception.content.article.dto.ArticleCreateRequest;
+import com.sentiexception.content.article.dto.ArticleDraftRequest;
+import com.sentiexception.content.article.dto.ArticleUpdateRequest;
+import com.sentiexception.content.article.dto.MyArticleQueryParam;
+import com.sentiexception.content.article.dto.PublicArticleQueryParam;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
 import com.sentiexception.content.article.vo.MyArticleListItemVO;
 import com.sentiexception.content.article.vo.PublicArticleListItemVO;
 
 /**
  * 文章用户侧业务服务。
- * 负责处理文章创建、作者归属、分类校验、标签绑定和发布状态等核心流程。
+ * <p>
+ * 负责处理文章创建、草稿、编辑、删除、发布状态流转以及列表和详情查询。
  */
 public interface ArticleService {
 
     /**
      * 创建并发布一篇 Markdown 文章。
-     * 作者 ID 从当前登录用户上下文获取。
+     * <p>
+     * 作者 ID 从当前登录用户上下文获取，创建成功后会绑定文章标签。
      *
      * @param request 创建文章请求体
      * @return 创建成功后的文章详情
@@ -23,6 +29,7 @@ public interface ArticleService {
 
     /**
      * 保存一篇 Markdown 草稿文章。
+     * <p>
      * 作者 ID 从当前登录用户上下文获取，文章状态固定为草稿，发布时间保持为空。
      *
      * @param request 草稿文章请求体
@@ -70,7 +77,6 @@ public interface ArticleService {
      */
     void unpublish(Long articleId);
 
-
     /**
      * 游标分页查询当前登录用户自己的文章列表。
      * <p>
@@ -93,12 +99,13 @@ public interface ArticleService {
     CursorPageResult<PublicArticleListItemVO> publicArticles(PublicArticleQueryParam queryParam);
 
     /**
-     * 查询公开文章详情。
+     * 查询文章详情。
      * <p>
-     * 用于文章浏览页展示文章正文、分类、标签等详情信息。
+     * 游客只能查看已发布、公开且未删除的文章；作者本人可以查看自己的未删除文章；
+     * 管理员可查看所有未删除文章。查询成功时会触发文章浏览量递增。
      *
      * @param articleId 文章 ID
      * @return 文章详情
      */
-    ArticleDetailVO articleDetail(Integer articleId);
+    ArticleDetailVO articleDetail(Long articleId);
 }

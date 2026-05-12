@@ -2,6 +2,7 @@ package com.sentiexception.content.article.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.sentiexception.content.article.domain.entity.Article;
+import com.sentiexception.content.article.dto.ArticleDetailRow;
 import com.sentiexception.content.article.dto.MyArticleListItemRow;
 import com.sentiexception.content.article.dto.PublicArticleListItemRow;
 import org.apache.ibatis.annotations.Mapper;
@@ -33,4 +34,8 @@ public interface ArticleMapper extends BaseMapper<Article> {
             @Param("lastId") Long lastId,
             @Param("limit") Integer limit
     );
+
+    ArticleDetailRow selectArticleDetailById(@Param("articleId") Long articleId);
+
+    int increaseViewCount(@Param("articleId") Long articleId);
 }

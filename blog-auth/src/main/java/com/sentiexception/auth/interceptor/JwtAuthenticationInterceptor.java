@@ -60,12 +60,12 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
         }
-        if (handlerMethod.hasMethodAnnotation(PublicApi.class)) {
-            return true;
-        }
 
         String accessToken = request.getHeader(TOKEN_HEADER);
         if (accessToken == null || accessToken.isBlank()) {
+            if (handlerMethod.hasMethodAnnotation(PublicApi.class)) {
+                return true;
+            }
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_MISSING);
         }
 

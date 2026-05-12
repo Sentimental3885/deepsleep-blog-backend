@@ -11,6 +11,7 @@ import com.sentiexception.content.article.controller.ArticleController;
 import com.sentiexception.content.article.domain.entity.Article;
 import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.domain.enums.ArticleVisibility;
+import com.sentiexception.content.article.dto.ArticleDetailRow;
 import com.sentiexception.content.article.dto.ArticleSortType;
 import com.sentiexception.content.article.dto.MyArticleListItemRow;
 import com.sentiexception.content.article.dto.PublicArticleListItemRow;
@@ -723,6 +724,105 @@ class ArticleTest {
     }
 
     @Test
+    void articleDetailShouldAllowVisitorToViewPublishedPublicArticleAndIncreaseViewCount() throws Exception {
+        ArticleDetailRow row = articleDetailRow(99L, 8L, ArticleStatus.PUBLISHED, ArticleVisibility.PUBLIC, false);
+
+        when(articleMapper.selectArticleDetailById(99L)).thenReturn(row);
+        when(articleMapper.increaseViewCount(99L)).thenReturn(1);
+        when(tagApi.selectArticleTagsBatch(List.of(99L)))
+                .thenReturn(Map.of(99L, List.of(new TagInfo(100L, "Java"))));
+
+        mockMvc.perform(get("/articles/99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(99))
+                .andExpect(jsonPath("$.data.title").value("Detail title"))
+                .andExpect(jsonPath("$.data.content").value("detail markdown"))
+                .andExpect(jsonPath("$.data.authorName").value("Alice"))
+                .andExpect(jsonPath("$.data.categoryName").value("Tech"))
+                .andExpect(jsonPath("$.data.status").value(ArticleStatus.PUBLISHED.getCode()))
+                .andExpect(jsonPath("$.data.viewCount").value(11))
+                .andExpect(jsonPath("$.data.tags[0].name").value("Java"));
+
+        verify(articleMapper).increaseViewCount(99L);
+    }
+
+    @Test
+    void articleDetailShouldAllowAuthorToViewOwnDraftWithAccessToken() throws Exception {
+        ArticleDetailRow row = articleDetailRow(99L, USER_ID, ArticleStatus.DRAFT, ArticleVisibility.PRIVATE, false);
+
+        when(articleMapper.selectArticleDetailById(99L)).thenReturn(row);
+        when(articleMapper.increaseViewCount(99L)).thenReturn(1);
+        when(tagApi.selectArticleTagsBatch(List.of(99L))).thenReturn(Map.of());
+
+        mockMvc.perform(
+                        get("/articles/99")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(99))
+                .andExpect(jsonPath("$.data.status").value(ArticleStatus.DRAFT.getCode()))
+                .andExpect(jsonPath("$.data.tags.length()").value(0));
+
+        verify(articleMapper).increaseViewCount(99L);
+    }
+
+    @Test
+    void articleDetailShouldRejectVisitorWhenArticleIsDraft() throws Exception {
+        ArticleDetailRow row = articleDetailRow(99L, USER_ID, ArticleStatus.DRAFT, ArticleVisibility.PRIVATE, false);
+
+        when(articleMapper.selectArticleDetailById(99L)).thenReturn(row);
+
+        mockMvc.perform(get("/articles/99"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(BizCode.ARTICLE_NOT_PUBLISHED.getCode()));
+
+        verify(articleMapper, never()).increaseViewCount(99L);
+        verifyNoInteractions(tagApi);
+    }
+
+    @Test
+    void articleDetailShouldRejectDeletedArticle() throws Exception {
+        ArticleDetailRow row = articleDetailRow(99L, USER_ID, ArticleStatus.PUBLISHED, ArticleVisibility.PUBLIC, true);
+
+        when(articleMapper.selectArticleDetailById(99L)).thenReturn(row);
+
+        mockMvc.perform(get("/articles/99"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value(BizCode.ARTICLE_DELETED.getCode()));
+
+        verify(articleMapper, never()).increaseViewCount(99L);
+        verifyNoInteractions(tagApi);
+    }
+
+    @Test
+    void articleDetailShouldAllowAdminToViewBlockedArticleWithAccessToken() throws Exception {
+        ArticleDetailRow row = articleDetailRow(99L, 8L, ArticleStatus.BLOCKED, ArticleVisibility.PRIVATE, false);
+
+        when(jwtTokenUtils.parse("admin-access-token"))
+                .thenReturn(new JwtPayload(1L, UserRole.ADMIN.getCode(), TOKEN_VERSION));
+        when(userAuthApi.loadTokenById(1L))
+                .thenReturn(Optional.of(adminUser()));
+        when(tokenRedisOperator.getTokenVersion(1L))
+                .thenReturn(Optional.of(TOKEN_VERSION));
+        when(articleMapper.selectArticleDetailById(99L)).thenReturn(row);
+        when(articleMapper.increaseViewCount(99L)).thenReturn(1);
+        when(tagApi.selectArticleTagsBatch(List.of(99L))).thenReturn(Map.of());
+
+        mockMvc.perform(
+                        get("/articles/99")
+                                .header("token", "admin-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(99))
+                .andExpect(jsonPath("$.data.status").value(ArticleStatus.BLOCKED.getCode()));
+
+        verify(articleMapper).increaseViewCount(99L);
+    }
+
+    @Test
     void updateArticleShouldEditOwnArticleAndReplaceTags() throws Exception {
         Category category = Category.builder()
                 .id(20L)
@@ -1046,6 +1146,36 @@ class ArticleTest {
         ));
     }
 
+    private ArticleDetailRow articleDetailRow(
+            Long articleId,
+            Long authorId,
+            ArticleStatus status,
+            ArticleVisibility visibility,
+            Boolean deleted
+    ) {
+        LocalDateTime now = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        return ArticleDetailRow.builder()
+                .id(articleId)
+                .title("Detail title")
+                .content("detail markdown")
+                .summary("detail summary")
+                .coverKey("cover-detail")
+                .authorId(authorId)
+                .authorName("Alice")
+                .categoryId(10L)
+                .categoryName("Tech")
+                .status(status)
+                .visibility(visibility)
+                .deleted(deleted)
+                .viewCount(10L)
+                .likeCount(2L)
+                .commentCount(1L)
+                .createdAt(now)
+                .updatedAt(now)
+                .publishedAt(status == ArticleStatus.PUBLISHED ? now : null)
+                .build();
+    }
+
     private String json(Object body) {
         try {
             return objectMapper.writeValueAsString(body);
@@ -1060,6 +1190,17 @@ class ArticleTest {
                 "normal_user",
                 "encoded-password",
                 UserRole.USER,
+                UserStatus.NORMAL,
+                TOKEN_VERSION
+        );
+    }
+
+    private UserAuthInfo adminUser() {
+        return new UserAuthInfo(
+                1L,
+                "admin_user",
+                "encoded-password",
+                UserRole.ADMIN,
                 UserStatus.NORMAL,
                 TOKEN_VERSION
         );
