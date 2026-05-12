@@ -268,8 +268,81 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public CursorPageResult<PublicArticleListItemVO> publicArticles(PublicArticleQueryParam queryParam) {
+        ArticleSortType sortType = queryParam.sortType();
+        Cursor cursor = queryParam.decodedCursor();
 
-        return null;
+        Long lastSortValue = null, lastId = null;
+        if (cursor != null) {
+            lastSortValue = cursor.lastSortValue();
+            lastId = cursor.lastId();
+        }
+
+        Integer size = queryParam.size();
+        Integer limit = size + 1;
+
+        List<PublicArticleListItemRow> rows = articleMapper.selectPublicArticleCursorPage(
+                queryParam.keyword(),
+                queryParam.categoryId(),
+                queryParam.tagId(),
+                queryParam.authorId(),
+                sortType.getCode(),
+                lastSortValue,
+                lastId,
+                limit
+        );
+
+        boolean hasMore = rows.size() > size;
+        if (hasMore) rows = rows.subList(0, size);
+
+        Cursor nextCursor = null;
+        if (hasMore) {
+            nextCursor = buildNextCursor(rows.getLast(), sortType);
+        }
+
+        if (rows.isEmpty()) return CursorPageResult.emptyPage();
+
+        List<Long> articleIds = rows.stream()
+                .map(PublicArticleListItemRow::id)
+                .toList();
+        Map<Long, List<TagInfo>> articleTagMap = tagApi.selectArticleTagsBatch(articleIds);
+
+        List<PublicArticleListItemVO> items = rows.stream()
+                .map(row -> toPublicArticleListItemVO(row, articleTagMap.getOrDefault(row.id(), List.of())))
+                .toList();
+
+        return new CursorPageResult<>(items, nextCursor, hasMore);
+    }
+
+    private PublicArticleListItemVO toPublicArticleListItemVO(PublicArticleListItemRow row, List<TagInfo> articleTagInfo) {
+        String coverUrl = fileStorageApi.getUrl(row.coverKey());
+        List<ArticleTagVO> tags = articleTagInfo.stream()
+                .map(info -> new ArticleTagVO(info.id(), info.name()))
+                .toList();
+
+        return new PublicArticleListItemVO(
+                row.id(),
+                row.title(),
+                row.summary(),
+                coverUrl,
+                row.authorId(),
+                row.authorName(),
+                row.authorAvatarUrl(),
+                row.categoryId(),
+                row.categoryName(),
+                tags,
+                row.viewCount(),
+                row.likeCount(),
+                row.commentCount(),
+                false,
+                row.publishedAt()
+        );
+    }
+
+    private Cursor buildNextCursor(PublicArticleListItemRow lastRow, ArticleSortType sortType) {
+        return switch (sortType) {
+            case LATEST -> new Cursor(lastRow.publishedAt(), lastRow.id());
+            case HOTTEST -> new Cursor(lastRow.hotScore(), lastRow.id());
+        };
     }
 
     @Override

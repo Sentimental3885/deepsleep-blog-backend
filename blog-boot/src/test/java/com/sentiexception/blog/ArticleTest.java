@@ -13,6 +13,7 @@ import com.sentiexception.content.article.domain.enums.ArticleStatus;
 import com.sentiexception.content.article.domain.enums.ArticleVisibility;
 import com.sentiexception.content.article.dto.ArticleSortType;
 import com.sentiexception.content.article.dto.MyArticleListItemRow;
+import com.sentiexception.content.article.dto.PublicArticleListItemRow;
 import com.sentiexception.content.article.mapper.ArticleMapper;
 import com.sentiexception.content.article.service.impl.ArticleServiceImpl;
 import com.sentiexception.content.category.api.CategoryApi;
@@ -128,7 +129,7 @@ class ArticleTest {
             insertedArticle.set(article);
             return 1;
         }).when(articleMapper).insert(any(Article.class));
-        when(articleMapper.selectById(99L)).thenAnswer(invocation -> insertedArticle.get());
+        when(articleMapper.selectById(99L)).thenAnswer(_ -> insertedArticle.get());
 
         mockMvc.perform(
                         post("/articles")
@@ -183,7 +184,7 @@ class ArticleTest {
             insertedArticle.set(article);
             return 1;
         }).when(articleMapper).insert(any(Article.class));
-        when(articleMapper.selectById(1000L)).thenAnswer(invocation -> insertedArticle.get());
+        when(articleMapper.selectById(1000L)).thenAnswer(_ -> insertedArticle.get());
 
         mockMvc.perform(
                         post("/articles/drafts")
@@ -521,6 +522,207 @@ class ArticleTest {
     }
 
     @Test
+    void publicArticlesShouldReturnLatestCursorPageWithFilters() throws Exception {
+        LocalDateTime publishedAt = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        List<PublicArticleListItemRow> rows = List.of(
+                PublicArticleListItemRow.builder()
+                        .id(50L)
+                        .title("public one")
+                        .summary("summary")
+                        .coverKey("cover-50")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .authorAvatarUrl("https://avatar/alice.png")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(100L)
+                        .likeCount(20L)
+                        .commentCount(5L)
+                        .hotScore(125L)
+                        .publishedAt(publishedAt)
+                        .build(),
+                PublicArticleListItemRow.builder()
+                        .id(49L)
+                        .title("public two")
+                        .summary("summary")
+                        .coverKey("cover-49")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .authorAvatarUrl("https://avatar/alice.png")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(90L)
+                        .likeCount(18L)
+                        .commentCount(4L)
+                        .hotScore(112L)
+                        .publishedAt(publishedAt.minusMinutes(1))
+                        .build(),
+                PublicArticleListItemRow.builder()
+                        .id(48L)
+                        .title("public three")
+                        .summary("summary")
+                        .coverKey("cover-48")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .authorAvatarUrl("https://avatar/alice.png")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(80L)
+                        .likeCount(15L)
+                        .commentCount(3L)
+                        .hotScore(98L)
+                        .publishedAt(publishedAt.minusMinutes(2))
+                        .build()
+        );
+
+        when(articleMapper.selectPublicArticleCursorPage(
+                eq("spring"),
+                eq(10L),
+                eq(100L),
+                eq(8L),
+                eq(ArticleSortType.LATEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(3)
+        )).thenReturn(rows);
+        when(tagApi.selectArticleTagsBatch(List.of(50L, 49L)))
+                .thenReturn(Map.of(50L, List.of(new TagInfo(100L, "Spring"))));
+        when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        get("/articles")
+                                .param("size", "2")
+                                .param("keyword", " spring ")
+                                .param("categoryId", "10")
+                                .param("tagId", "100")
+                                .param("authorId", "8")
+                                .param("sort", ArticleSortType.LATEST.getCode().toString())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].id").value(50))
+                .andExpect(jsonPath("$.data.items[0].coverUrl").value("https://cdn/cover-50"))
+                .andExpect(jsonPath("$.data.items[0].authorName").value("Alice"))
+                .andExpect(jsonPath("$.data.items[0].authorAvatarUrl").value("https://avatar/alice.png"))
+                .andExpect(jsonPath("$.data.items[0].tags[0].name").value("Spring"))
+                .andExpect(jsonPath("$.data.items[0].liked").value(false))
+                .andExpect(jsonPath("$.data.items[1].tags.length()").value(0))
+                .andExpect(jsonPath("$.data.hasMore").value(true))
+                .andExpect(jsonPath("$.data.nextCursor").value(
+                        CursorUtils.encodeCursor(new Cursor(publishedAt.minusMinutes(1), 49L))
+                ));
+    }
+
+    @Test
+    void publicArticlesShouldPassDecodedPublishedAtCursorToMapper() throws Exception {
+        LocalDateTime cursorTime = LocalDateTime.of(2026, 5, 9, 13, 30, 0);
+        Cursor cursor = new Cursor(cursorTime, 49L);
+
+        when(articleMapper.selectPublicArticleCursorPage(
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.LATEST.getCode()),
+                eq(cursor.lastSortValue()),
+                eq(49L),
+                eq(11)
+        )).thenReturn(List.of());
+
+        mockMvc.perform(
+                        get("/articles")
+                                .param("cursor", CursorUtils.encodeCursor(cursor))
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(0))
+                .andExpect(jsonPath("$.data.hasMore").value(false));
+
+        verifyNoInteractions(tagApi, fileStorage);
+    }
+
+    @Test
+    void publicArticlesShouldBuildHotScoreCursorWhenSortByHottest() throws Exception {
+        LocalDateTime publishedAt = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        List<PublicArticleListItemRow> rows = List.of(
+                PublicArticleListItemRow.builder()
+                        .id(50L)
+                        .title("hot public one")
+                        .summary("summary")
+                        .coverKey("cover-50")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(100L)
+                        .likeCount(20L)
+                        .commentCount(5L)
+                        .hotScore(125L)
+                        .publishedAt(publishedAt)
+                        .build(),
+                PublicArticleListItemRow.builder()
+                        .id(49L)
+                        .title("hot public two")
+                        .summary("summary")
+                        .coverKey("cover-49")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(90L)
+                        .likeCount(18L)
+                        .commentCount(4L)
+                        .hotScore(112L)
+                        .publishedAt(publishedAt.minusMinutes(1))
+                        .build(),
+                PublicArticleListItemRow.builder()
+                        .id(48L)
+                        .title("hot public three")
+                        .summary("summary")
+                        .coverKey("cover-48")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(80L)
+                        .likeCount(15L)
+                        .commentCount(3L)
+                        .hotScore(98L)
+                        .publishedAt(publishedAt.minusMinutes(2))
+                        .build()
+        );
+
+        when(articleMapper.selectPublicArticleCursorPage(
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.HOTTEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(3)
+        )).thenReturn(rows);
+        when(tagApi.selectArticleTagsBatch(List.of(50L, 49L))).thenReturn(Map.of());
+        when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        get("/articles")
+                                .param("size", "2")
+                                .param("sort", ArticleSortType.HOTTEST.getCode().toString())
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items.length()").value(2))
+                .andExpect(jsonPath("$.data.items[0].id").value(50))
+                .andExpect(jsonPath("$.data.items[1].id").value(49))
+                .andExpect(jsonPath("$.data.hasMore").value(true))
+                .andExpect(jsonPath("$.data.nextCursor").value(
+                        CursorUtils.encodeCursor(new Cursor(112L, 49L))
+                ));
+    }
+
+    @Test
     void updateArticleShouldEditOwnArticleAndReplaceTags() throws Exception {
         Category category = Category.builder()
                 .id(20L)
@@ -558,7 +760,7 @@ class ArticleTest {
             article.setCategoryId(update.getCategoryId());
             return 1;
         }).when(articleMapper).updateById(any(Article.class));
-        when(articleMapper.selectById(99L)).thenAnswer(invocation -> article);
+        when(articleMapper.selectById(99L)).thenAnswer(_ -> article);
 
         mockMvc.perform(
                         put("/articles/99")

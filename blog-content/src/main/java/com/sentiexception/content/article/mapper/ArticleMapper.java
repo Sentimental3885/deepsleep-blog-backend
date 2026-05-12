@@ -3,6 +3,7 @@ package com.sentiexception.content.article.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.sentiexception.content.article.domain.entity.Article;
 import com.sentiexception.content.article.dto.MyArticleListItemRow;
+import com.sentiexception.content.article.dto.PublicArticleListItemRow;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -16,6 +17,17 @@ public interface ArticleMapper extends BaseMapper<Article> {
             @Param("status") Integer status,
             @Param("keyword") String keyword,
             @Param("categoryId") Long categoryId,
+            @Param("sort") Integer sort,
+            @Param("lastSortValue") Long lastSortValue,
+            @Param("lastId") Long lastId,
+            @Param("limit") Integer limit
+    );
+
+    List<PublicArticleListItemRow> selectPublicArticleCursorPage(
+            @Param("keyword") String keyword,
+            @Param("categoryId") Long categoryId,
+            @Param("tagId") Long tagId,
+            @Param("authorId") Long authorId,
             @Param("sort") Integer sort,
             @Param("lastSortValue") Long lastSortValue,
             @Param("lastId") Long lastId,

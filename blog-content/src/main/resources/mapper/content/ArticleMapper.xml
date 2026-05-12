@@ -76,4 +76,87 @@
 
         LIMIT #{limit}
     </select>
+
+    <select id="selectPublicArticleCursorPage"
+            resultType="com.sentiexception.content.article.dto.PublicArticleListItemRow">
+        SELECT
+        a.id AS id,
+        a.title AS title,
+        a.summary AS summary,
+        a.cover_key AS coverKey,
+        a.author_id AS authorId,
+        COALESCE(up.nickname, u.username) AS authorName,
+        up.avatar_url AS authorAvatarUrl,
+        a.category_id AS categoryId,
+        c.name AS categoryName,
+        a.view_count AS viewCount,
+        a.like_count AS likeCount,
+        a.comment_count AS commentCount,
+        a.hot_score AS hotScore,
+        a.published_at AS publishedAt
+        FROM article a
+        LEFT JOIN category c ON a.category_id = c.id
+        LEFT JOIN user u ON a.author_id = u.id
+        LEFT JOIN user_profile up ON a.author_id = up.user_id
+        WHERE a.deleted = 0
+        AND a.status = 1
+        AND a.visibility = 0
+
+        <if test="authorId != null">
+            AND a.author_id = #{authorId}
+        </if>
+
+        <if test="categoryId != null">
+            AND a.category_id = #{categoryId}
+        </if>
+
+        <if test="tagId != null">
+            AND EXISTS (
+            SELECT 1
+            FROM article_tag at
+            WHERE at.article_id = a.id
+            AND at.tag_id = #{tagId}
+            )
+        </if>
+
+        <if test="keyword != null and keyword != ''">
+            AND (
+            a.title LIKE CONCAT('%', #{keyword}, '%')
+            OR a.summary LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+
+        <choose>
+            <when test="sort == 0 and lastSortValue != null and lastId != null">
+                AND (
+                a.published_at &lt; FROM_UNIXTIME(#{lastSortValue})
+                OR (
+                a.published_at = FROM_UNIXTIME(#{lastSortValue})
+                AND a.id &lt; #{lastId}
+                )
+                )
+            </when>
+
+            <when test="sort == 1 and lastSortValue != null and lastId != null">
+                AND (
+                a.hot_score &lt; #{lastSortValue}
+                OR (
+                a.hot_score = #{lastSortValue}
+                AND a.id &lt; #{lastId}
+                )
+                )
+            </when>
+        </choose>
+
+        <choose>
+            <when test="sort == 1">
+                ORDER BY a.hot_score DESC, a.id DESC
+            </when>
+            <otherwise>
+                ORDER BY a.published_at DESC, a.id DESC
+            </otherwise>
+        </choose>
+
+        LIMIT #{limit}
+    </select>
 </mapper>
