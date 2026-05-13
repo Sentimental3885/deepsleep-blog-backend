@@ -19,7 +19,7 @@ public class UserAuthApiImpl implements UserAuthApi {
     private final UserMapper userMapper;
 
     @Override
-    public Optional<UserAuthInfo> loadTokenById(Long userId) {
+    public Optional<UserAuthInfo> loadAuthInfoById(Long userId) {
         User user = userMapper.selectById(userId);
 
         return Optional.ofNullable(user)
@@ -27,7 +27,7 @@ public class UserAuthApiImpl implements UserAuthApi {
     }
 
     @Override
-    public Optional<UserAuthInfo> loadByUsername(String username) {
+    public Optional<UserAuthInfo> loadAuthInfoByUsername(String username) {
         User user = userMapper.selectOne(
                 new LambdaQueryWrapper<User>()
                         .eq(User::getUsername, username)

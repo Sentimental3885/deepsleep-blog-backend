@@ -118,7 +118,7 @@ class AuthFlowIntegrationTest {
 
         when(jwtTokenUtils.parse("old-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
-        when(userAuthApi.loadTokenById(1L))
+        when(userAuthApi.loadAuthInfoById(1L))
                 .thenAnswer(invocation -> Optional.of(normalUser(tokenVersion.get())));
         when(tokenRedisOperator.getTokenVersion(1L)).thenReturn(Optional.empty());
         when(userAuthApi.getTokenVersion(1L))
@@ -145,7 +145,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void bannedUserShouldBeRejectedOnLogin() throws Exception {
-        when(userAuthApi.loadByUsername("banned_user"))
+        when(userAuthApi.loadAuthInfoByUsername("banned_user"))
                 .thenReturn(Optional.of(bannedUser(tokenVersion.get())));
 
         mockMvc.perform(
@@ -163,7 +163,7 @@ class AuthFlowIntegrationTest {
     @Test
     void bannedUserShouldBeRejectedOnRefreshAndProtectedApi() throws Exception {
         when(tokenRedisOperator.consumeRefreshToken("banned-refresh-token")).thenReturn(1L);
-        when(userAuthApi.loadTokenById(1L))
+        when(userAuthApi.loadAuthInfoById(1L))
                 .thenReturn(Optional.of(bannedUser(tokenVersion.get())));
         when(jwtTokenUtils.parse("banned-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
@@ -188,7 +188,7 @@ class AuthFlowIntegrationTest {
     void adminApiShouldRejectNonAdminUser() throws Exception {
         when(jwtTokenUtils.parse("user-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
-        when(userAuthApi.loadTokenById(1L))
+        when(userAuthApi.loadAuthInfoById(1L))
                 .thenReturn(Optional.of(normalUser(tokenVersion.get())));
         when(tokenRedisOperator.getTokenVersion(1L))
                 .thenReturn(Optional.of(tokenVersion.get()));

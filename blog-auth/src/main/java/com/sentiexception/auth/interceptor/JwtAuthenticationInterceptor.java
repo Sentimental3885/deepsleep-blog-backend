@@ -46,7 +46,7 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
     }
 
     private UserAuthInfo loadUser(Long userId) {
-        return userAuthApi.loadTokenById(userId)
+        return userAuthApi.loadAuthInfoById(userId)
                 .orElseThrow(() -> new BizException(BizCode.AUTH_USER_NOT_FOUND));
     }
 
@@ -56,16 +56,38 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             @NonNull HttpServletResponse response,
             @NonNull Object handler
     ) {
+        CurrentUser.removeDetail();
 
         if (!(handler instanceof HandlerMethod handlerMethod)) {
             return true;
         }
 
+        PublicApi publicApiAnno = handlerMethod.getMethodAnnotation(PublicApi.class);
+
+        boolean isPublicApi = publicApiAnno != null;
+        boolean noAuthRequired = isPublicApi && !publicApiAnno.operationalAuth();
+        boolean optionalAuth = isPublicApi && publicApiAnno.operationalAuth();
+
+        if (noAuthRequired) return true;
+
+
         String accessToken = request.getHeader(TOKEN_HEADER);
+
+        if (optionalAuth && (accessToken == null || accessToken.isBlank())) {
+            return true;
+        }
+
+        parseAccessToken(accessToken);
+
+        if (!CurrentUser.isAdmin() && handlerMethod.hasMethodAnnotation(AdminApi.class)) {
+            throw new BizException(BizCode.FORBIDDEN);
+        }
+
+        return true;
+    }
+
+    private void parseAccessToken(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) {
-            if (handlerMethod.hasMethodAnnotation(PublicApi.class)) {
-                return true;
-            }
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_MISSING);
         }
 
@@ -85,10 +107,6 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
                     payload.userId(), UserRole.of(payload.role())
             );
 
-            if (handlerMethod.hasMethodAnnotation(AdminApi.class) && !CurrentUser.isAdmin()) {
-                throw new BizException(BizCode.AUTH_ADMIN_REQUIRED);
-            }
-
         } catch (ExpiredJwtException eje) {
             CurrentUser.removeDetail();
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_EXPIRED);
@@ -96,8 +114,6 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             CurrentUser.removeDetail();
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_INVALID);
         }
-
-        return true;
     }
 
     @Override

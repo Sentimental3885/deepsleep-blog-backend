@@ -6,9 +6,9 @@ import java.util.Optional;
 
 public interface UserAuthApi {
 
-    Optional<UserAuthInfo> loadTokenById(Long userId);
+    Optional<UserAuthInfo> loadAuthInfoById(Long userId);
 
-    Optional<UserAuthInfo> loadByUsername(String username);
+    Optional<UserAuthInfo> loadAuthInfoByUsername(String username);
 
     void incrTokenVersion(Long userId);
 

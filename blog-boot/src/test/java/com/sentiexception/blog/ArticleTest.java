@@ -103,7 +103,7 @@ class ArticleTest {
 
         when(jwtTokenUtils.parse("valid-access-token"))
                 .thenReturn(new JwtPayload(USER_ID, UserRole.USER.getCode(), TOKEN_VERSION));
-        when(userAuthApi.loadTokenById(USER_ID))
+        when(userAuthApi.loadAuthInfoById(USER_ID))
                 .thenReturn(Optional.of(normalUser()));
         when(tokenRedisOperator.getTokenVersion(USER_ID))
                 .thenReturn(Optional.of(TOKEN_VERSION));
@@ -802,7 +802,7 @@ class ArticleTest {
 
         when(jwtTokenUtils.parse("admin-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.ADMIN.getCode(), TOKEN_VERSION));
-        when(userAuthApi.loadTokenById(1L))
+        when(userAuthApi.loadAuthInfoById(1L))
                 .thenReturn(Optional.of(adminUser()));
         when(tokenRedisOperator.getTokenVersion(1L))
                 .thenReturn(Optional.of(TOKEN_VERSION));

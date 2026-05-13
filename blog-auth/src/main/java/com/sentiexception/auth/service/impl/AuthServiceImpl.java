@@ -44,7 +44,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse login(UPLoginRequest UPLoginRequest) {
-        JwtPayload jwtPayload =  userAuthApi.loadByUsername(UPLoginRequest.username())
+        JwtPayload jwtPayload =  userAuthApi.loadAuthInfoByUsername(UPLoginRequest.username())
                 .map(info -> {
                     if (!info.isAvailable()) {
                         throw new BizException(BizCode.AUTH_USER_NOT_AVAILABLE);
@@ -72,7 +72,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BizException(BizCode.AUTH_INVALID_REFRESH_TOKEN);
         }
 
-        JwtPayload jwtPayload = userAuthApi.loadTokenById(userId)
+        JwtPayload jwtPayload = userAuthApi.loadAuthInfoById(userId)
                 .map(info -> {
                     if (!info.isAvailable()) {
                         throw new BizException(BizCode.AUTH_USER_NOT_AVAILABLE);
