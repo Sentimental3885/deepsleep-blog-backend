@@ -1,10 +1,10 @@
 package com.sentiexception.auth.controller;
 
-import com.sentiexception.auth.anno.AdminApi;
-import com.sentiexception.auth.anno.PublicApi;
-import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.common.result.Result;
-import com.sentiexception.user.domain.enums.UserRole;
+import com.sentiexception.framework.security.anno.AdminApi;
+import com.sentiexception.framework.security.anno.PublicApi;
+import com.sentiexception.framework.security.context.CurrentUser;
+import com.sentiexception.framework.security.context.Role;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,7 +22,7 @@ public class PingController {
     @GetMapping("/auth")
     public Result<Void> authPing() {
         return Result.success(null, "auth ping successfully. Welcome, "
-                + (CurrentUser.role() == UserRole.USER ? "USER" : "ADMIN") + " "
+                + (CurrentUser.role() == Role.USER ? "USER" : "ADMIN") + " "
                 + CurrentUser.id() + " !");
     }
 

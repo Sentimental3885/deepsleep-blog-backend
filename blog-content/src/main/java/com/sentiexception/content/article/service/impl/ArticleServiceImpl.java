@@ -1,7 +1,6 @@
 package com.sentiexception.content.article.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.sentiexception.auth.context.CurrentUser;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.common.page.Cursor;
@@ -21,6 +20,7 @@ import com.sentiexception.content.category.domain.entity.Category;
 import com.sentiexception.content.tag.api.TagApi;
 import com.sentiexception.content.tag.api.model.TagInfo;
 import com.sentiexception.content.tag.domain.entity.Tag;
+import com.sentiexception.framework.security.context.CurrentUser;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

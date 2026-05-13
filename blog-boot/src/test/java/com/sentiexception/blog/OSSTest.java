@@ -1,5 +1,6 @@
 package com.sentiexception.blog;
 
+import com.sentiexception.BlogBootApplication;
 import com.sentiexception.infrastructure.file.model.UploadFile;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
 import jakarta.annotation.Resource;
@@ -10,7 +11,7 @@ import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 
-@SpringBootTest
+@SpringBootTest(classes = BlogBootApplication.class)
 public class OSSTest {
 
     File testSrc = new File("C:\\Users\\lenovo\\Desktop\\boy\\demo.png");
@@ -34,6 +35,55 @@ public class OSSTest {
             e.printStackTrace();
         }
     }
+
+    File defaultAvatar = new File("D:\\resources\\default.jpg");
+    String defaultAvatarKey = "avatars/default.jpg";
+
+    void uploadDefaultAvatar() {
+        try (
+                BufferedInputStream bis = new BufferedInputStream(new FileInputStream(defaultAvatar))
+        ) {
+
+            UploadFile up = UploadFile.builder()
+                    .originalFilename("demo.png")
+                    .objectKey(defaultAvatarKey)
+                    .contentType("image/png")
+                    .size(defaultAvatar.length())
+                    .inputStream(bis)
+                    .build();
+
+            fileStorage.storage(up);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    File defaultCover = new File("D:\\resources\\hushui.jpg");
+    String defaultCoverKey = "covers/default.jpg";
+
+    @Test
+    void uploadDefaultCover() {
+        try (
+                BufferedInputStream bis = new BufferedInputStream(new FileInputStream(defaultCover))
+        ) {
+
+            UploadFile up = UploadFile.builder()
+                    .originalFilename("demo.png")
+                    .objectKey(defaultCoverKey)
+                    .contentType("image/png")
+                    .size(defaultCover.length())
+                    .inputStream(bis)
+                    .build();
+
+            fileStorage.storage(up);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+
 
     @Test
     void deleteTest() {

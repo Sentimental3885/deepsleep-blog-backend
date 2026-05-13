@@ -1,6 +1,5 @@
 package com.sentiexception.auth.controller;
 
-import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.auth.dto.LogOutRequest;
 import com.sentiexception.auth.dto.RefreshTokenRequest;
 import com.sentiexception.auth.dto.UPLoginRequest;
@@ -8,6 +7,7 @@ import com.sentiexception.auth.dto.UPRegisterRequest;
 import com.sentiexception.auth.service.AuthService;
 import com.sentiexception.auth.vo.AuthResponse;
 import com.sentiexception.common.result.Result;
+import com.sentiexception.framework.security.anno.PublicApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;

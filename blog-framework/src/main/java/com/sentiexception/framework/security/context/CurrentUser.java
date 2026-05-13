@@ -1,8 +1,7 @@
-package com.sentiexception.auth.context;
+package com.sentiexception.framework.security.context;
 
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
-import com.sentiexception.user.domain.enums.UserRole;
 
 public final class CurrentUser {
 
@@ -11,9 +10,9 @@ public final class CurrentUser {
     private CurrentUser() {
     }
 
-    public static void setDetail(Long userId, UserRole role) {
+    public static void setDetail(Long userId, Role role) {
         currentUser.set(
-                new CurrentUserDetails(userId,  role)
+                new CurrentUserDetails(userId, role)
         );
     }
 
@@ -31,12 +30,12 @@ public final class CurrentUser {
         return currentUser().userId;
     }
 
-    public static UserRole role() {
+    public static Role role() {
         return currentUser().role;
     }
 
     public static boolean isAdmin() {
-        return currentUser().role == UserRole.ADMIN;
+        return currentUser().role == Role.ADMIN;
     }
 
     public static void removeDetail() {
@@ -45,6 +44,6 @@ public final class CurrentUser {
 
     record CurrentUserDetails(
             Long userId,
-            UserRole role
+            Role role
     ) {}
 }

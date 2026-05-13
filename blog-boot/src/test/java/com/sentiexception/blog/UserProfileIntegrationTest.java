@@ -1,0 +1,282 @@
+package com.sentiexception.blog;
+
+import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
+import com.sentiexception.auth.config.WebConfig;
+import com.sentiexception.common.exception.BizCode;
+import com.sentiexception.framework.exception.GlobalExceptionHandler;
+import com.sentiexception.infrastructure.file.storage.FileStorage;
+import com.sentiexception.infrastructure.jwt.api.JwtPayload;
+import com.sentiexception.infrastructure.jwt.api.JwtTokenUtils;
+import com.sentiexception.infrastructure.jwt.redis.TokenRedisOperator;
+import com.sentiexception.user.api.UserAuthApi;
+import com.sentiexception.user.api.model.UserAuthInfo;
+import com.sentiexception.user.controller.UserController;
+import com.sentiexception.user.domain.entity.User;
+import com.sentiexception.user.domain.entity.UserProfile;
+import com.sentiexception.user.domain.enums.Gender;
+import com.sentiexception.user.domain.enums.UserRole;
+import com.sentiexception.user.domain.enums.UserStatus;
+import com.sentiexception.user.mapper.UserMapper;
+import com.sentiexception.user.mapper.UserProfileMapper;
+import com.sentiexception.user.service.impl.UserServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
+import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(classes = UserProfileIntegrationTest.TestApplication.class)
+@AutoConfigureMockMvc
+class UserProfileIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JwtTokenUtils jwtTokenUtils;
+
+    @Autowired
+    private TokenRedisOperator tokenRedisOperator;
+
+    @Autowired
+    private UserAuthApi userAuthApi;
+
+    @Autowired
+    private UserMapper userMapper;
+
+    @Autowired
+    private UserProfileMapper userProfileMapper;
+
+    @Autowired
+    private FileStorage fileStorage;
+
+    @BeforeEach
+    void setUp() {
+        reset(jwtTokenUtils, tokenRedisOperator, userAuthApi, userMapper, userProfileMapper, fileStorage);
+    }
+
+    @Test
+    void shouldReturnCurrentUserProfile() throws Exception {
+        LocalDateTime createdAt = LocalDateTime.of(2026, 5, 13, 9, 30);
+
+        when(jwtTokenUtils.parse("access-token"))
+                .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 3));
+        when(userAuthApi.loadAuthInfoById(1L))
+                .thenReturn(Optional.of(new UserAuthInfo(
+                        1L,
+                        "alice",
+                        "encoded-password",
+                        UserRole.USER,
+                        UserStatus.NORMAL,
+                        3
+                )));
+        when(tokenRedisOperator.getTokenVersion(1L)).thenReturn(Optional.of(3));
+        when(userMapper.selectById(1L)).thenReturn(User.builder()
+                .id(1L)
+                .username("alice")
+                .role(UserRole.USER)
+                .status(UserStatus.NORMAL)
+                .createdAt(createdAt)
+                .build());
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .userId(1L)
+                .nickname("Alice")
+                .avatarKey("avatars/alice.png")
+                .bio("hello")
+                .build());
+        when(fileStorage.getUrl("avatars/alice.png")).thenReturn("https://cdn/avatars/alice.png");
+
+        mockMvc.perform(
+                        get("/users/me")
+                                .header("token", "access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.username").value("alice"))
+                .andExpect(jsonPath("$.data.nickname").value("Alice"))
+                .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/alice.png"))
+                .andExpect(jsonPath("$.data.bio").value("hello"))
+                .andExpect(jsonPath("$.data.role").value(UserRole.USER.getCode()))
+                .andExpect(jsonPath("$.data.status").value(UserStatus.NORMAL.getCode()))
+                .andExpect(jsonPath("$.data.createdAt").value("2026-05-13T09:30:00"));
+    }
+
+    @Test
+    void shouldUpdateCurrentUserProfile() throws Exception {
+        LocalDateTime createdAt = LocalDateTime.of(2026, 5, 13, 9, 30);
+
+        when(jwtTokenUtils.parse("access-token"))
+                .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 3));
+        when(userAuthApi.loadAuthInfoById(1L))
+                .thenReturn(Optional.of(new UserAuthInfo(
+                        1L,
+                        "alice",
+                        "encoded-password",
+                        UserRole.USER,
+                        UserStatus.NORMAL,
+                        3
+                )));
+        when(tokenRedisOperator.getTokenVersion(1L)).thenReturn(Optional.of(3));
+        when(userProfileMapper.updateById(any(UserProfile.class))).thenReturn(1);
+        when(userMapper.selectById(1L)).thenReturn(User.builder()
+                .id(1L)
+                .username("alice")
+                .role(UserRole.USER)
+                .status(UserStatus.NORMAL)
+                .createdAt(createdAt)
+                .build());
+        when(userProfileMapper.selectOne(any()))
+                .thenReturn(UserProfile.builder()
+                        .id(10L)
+                        .userId(1L)
+                        .nickname("Alice")
+                        .avatarKey("avatars/alice.png")
+                        .bio("hello")
+                        .gender(Gender.UNKNOWN)
+                        .build())
+                .thenReturn(UserProfile.builder()
+                        .id(10L)
+                .userId(1L)
+                .nickname("Alice Updated")
+                .avatarKey("avatars/alice.png")
+                .bio("new bio")
+                .gender(Gender.FEMALE)
+                .build());
+        when(fileStorage.getUrl("avatars/alice.png")).thenReturn("https://cdn/avatars/alice.png");
+
+        mockMvc.perform(
+                        put("/api/users/me/profile")
+                                .header("token", "access-token")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                          "nickname": "Alice Updated",
+                                          "bio": "new bio",
+                                          "gender": 2
+                                        }
+                                        """)
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.username").value("alice"))
+                .andExpect(jsonPath("$.data.nickname").value("Alice Updated"))
+                .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/alice.png"))
+                .andExpect(jsonPath("$.data.bio").value("new bio"))
+                .andExpect(jsonPath("$.data.role").value(UserRole.USER.getCode()))
+                .andExpect(jsonPath("$.data.status").value(UserStatus.NORMAL.getCode()))
+                .andExpect(jsonPath("$.data.createdAt").value("2026-05-13T09:30:00"));
+
+        verify(userProfileMapper).updateById(any(UserProfile.class));
+    }
+
+    @Test
+    void shouldReturnPublicUserProfileWithoutToken() throws Exception {
+        LocalDateTime createdAt = LocalDateTime.of(2026, 5, 13, 9, 30);
+
+        when(userMapper.selectById(2L)).thenReturn(User.builder()
+                .id(2L)
+                .username("author")
+                .role(UserRole.USER)
+                .status(UserStatus.NORMAL)
+                .createdAt(createdAt)
+                .build());
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .id(20L)
+                .userId(2L)
+                .nickname("Author")
+                .avatarKey("avatars/author.png")
+                .bio("author bio")
+                .gender(Gender.UNKNOWN)
+                .build());
+        when(fileStorage.getUrl("avatars/author.png")).thenReturn("https://cdn/avatars/author.png");
+
+        mockMvc.perform(get("/users/2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.id").value(2))
+                .andExpect(jsonPath("$.data.username").value("author"))
+                .andExpect(jsonPath("$.data.nickname").value("Author"))
+                .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/author.png"))
+                .andExpect(jsonPath("$.data.bio").value("author bio"))
+                .andExpect(jsonPath("$.data.createdAt").value("2026-05-13T09:30:00"))
+                .andExpect(jsonPath("$.data.role").doesNotExist())
+                .andExpect(jsonPath("$.data.status").doesNotExist());
+    }
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration(exclude = {
+            DataSourceAutoConfiguration.class,
+            DataSourceTransactionManagerAutoConfiguration.class,
+            JdbcTemplateAutoConfiguration.class,
+            JdbcClientAutoConfiguration.class,
+            MybatisPlusAutoConfiguration.class
+    })
+    @Import({
+            UserController.class,
+            UserServiceImpl.class,
+            WebConfig.class,
+            com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
+            GlobalExceptionHandler.class,
+            MockBeansConfig.class
+    })
+    static class TestApplication {
+    }
+
+    @TestConfiguration
+    static class MockBeansConfig {
+
+        @Bean
+        JwtTokenUtils jwtTokenUtils() {
+            return Mockito.mock(JwtTokenUtils.class);
+        }
+
+        @Bean
+        TokenRedisOperator tokenRedisOperator() {
+            return Mockito.mock(TokenRedisOperator.class);
+        }
+
+        @Bean
+        UserAuthApi userAuthApi() {
+            return Mockito.mock(UserAuthApi.class);
+        }
+
+        @Bean
+        UserMapper userMapper() {
+            return Mockito.mock(UserMapper.class);
+        }
+
+        @Bean
+        UserProfileMapper userProfileMapper() {
+            return Mockito.mock(UserProfileMapper.class);
+        }
+
+        @Bean
+        FileStorage fileStorage() {
+            return Mockito.mock(FileStorage.class);
+        }
+    }
+}

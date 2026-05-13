@@ -1,5 +1,6 @@
 package com.sentiexception.blog;
 
+import com.sentiexception.BlogBootApplication;
 import com.sentiexception.infrastructure.sms.api.SmsVerificationService;
 import com.sentiexception.infrastructure.sms.exception.SmsErrorCode;
 import com.sentiexception.infrastructure.sms.exception.SmsVerificationException;
@@ -9,7 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@SpringBootTest(classes = BlogBootApplication.class)
 public class SmsTest {
 
     private static final Logger log = LoggerFactory.getLogger(SmsTest.class);

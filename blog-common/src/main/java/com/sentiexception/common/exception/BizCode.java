@@ -10,8 +10,6 @@ public enum BizCode {
     // 通用业务码
     OK(0, "成功", 200),
     BAD_REQUEST(400, "请求错误", 400),
-    FORBIDDEN(403, "无权限", 403),
-    NOT_FOUNT(404, "资源不存在", 404),
     INTERNAL_SERVER_ERROR(500, "服务器内部错误", 500),
 
     // 认证授权业务码 11xxx
@@ -31,6 +29,35 @@ public enum BizCode {
     // 用户模块业务码 12xxx
     USER_NOT_FOUND(12000, "用户不存在", 404),
     USERNAME_HAS_EXIST(12001, "用户名已存在", 400),
+    PHONE_HAS_EXIST(12002, "手机号已被绑定", 400),
+    EMAIL_HAS_EXIST(12003, "邮箱已被绑定", 400),
+
+    USER_PROFILE_NOT_FOUND(12009, "用户资料不存在", 404),
+    USER_PROFILE_UPDATE_FAILED(12010, "用户资料更新失败", 500),
+
+    USER_OLD_PASSWORD_INCORRECT(12014, "原密码错误", 400),
+    USER_NEW_PASSWORD_SAME_AS_OLD(12015, "新密码不能与原密码相同", 400),
+    USER_PASSWORD_UPDATE_FAILED(12016, "密码修改失败", 500),
+    USER_PASSWORD_RESET_FAILED(12017, "密码重置失败", 500),
+
+    USER_CANNOT_OPERATE_SELF(12018, "不能对自己执行该操作", 400),
+    USER_CANNOT_BAN_SELF(12019, "不能封禁自己", 400),
+    USER_CANNOT_DELETE_SELF(12020, "不能删除自己", 400),
+    USER_CANNOT_CHANGE_OWN_ROLE(12021, "不能修改自己的角色", 400),
+
+    USER_CANNOT_OPERATE_ADMIN(12022, "不能操作管理员用户", 403),
+    USER_CANNOT_DELETE_ADMIN(12023, "不能删除管理员用户", 403),
+    USER_CANNOT_BAN_ADMIN(12024, "不能封禁管理员用户", 403),
+    USER_ADMIN_ROLE_REQUIRED(12025, "需要管理员权限", 403),
+
+    USER_ALREADY_BANNED(12026, "用户已被封禁", 400),
+    USER_NOT_BANNED(12027, "用户未被封禁", 400),
+    USER_ALREADY_DELETED(12028, "用户已被删除", 400),
+
+    USER_QUERY_PARAM_INVALID(12034, "用户查询参数非法", 400),
+    USER_TOKEN_VERSION_UPDATE_FAILED(12036, "用户登录状态版本更新失败", 500),
+    USER_DEFAULT_PROFILE_CREATE_FAILED(12037, "默认用户资料创建失败", 500),
+    USER_DEFAULT_AVATAR_CREATE_FAILED(12038, "默认头像创建失败", 500),
 
     // 内容模块业务码 13xxx
     // 文章业务码 130xx

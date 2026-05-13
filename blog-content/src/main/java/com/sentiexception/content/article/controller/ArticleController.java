@@ -1,6 +1,5 @@
 package com.sentiexception.content.article.controller;
 
-import com.sentiexception.auth.anno.PublicApi;
 import com.sentiexception.common.page.CursorPageResult;
 import com.sentiexception.common.result.Result;
 import com.sentiexception.content.article.dto.*;
@@ -8,6 +7,7 @@ import com.sentiexception.content.article.service.ArticleService;
 import com.sentiexception.content.article.vo.ArticleDetailVO;
 import com.sentiexception.content.article.vo.MyArticleListItemVO;
 import com.sentiexception.content.article.vo.PublicArticleListItemVO;
+import com.sentiexception.framework.security.anno.PublicApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;

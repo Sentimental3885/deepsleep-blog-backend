@@ -27,8 +27,8 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerA
 import org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -126,6 +126,7 @@ class AuthFlowIntegrationTest {
 
         mockMvc.perform(
                         post("/auth/logout-all")
+                                .header("token", "old-access-token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(Map.of("refreshToken", "refresh-token-1")))
                 )

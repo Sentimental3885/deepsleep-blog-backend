@@ -23,8 +23,8 @@
     <module>blog-framework</module>
     <module>blog-infrastructure</module>
     <module>blog-user</module>
-      <module>blog-auth</module>
-      <module>blog-content</module>
+    <module>blog-auth</module>
+    <module>blog-content</module>
   </modules>
 
   <properties>

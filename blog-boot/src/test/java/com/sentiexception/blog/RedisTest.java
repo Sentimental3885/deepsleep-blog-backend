@@ -1,5 +1,6 @@
 package com.sentiexception.blog;
 
+import com.sentiexception.BlogBootApplication;
 import com.sentiexception.infrastructure.redis.RedisClient;
 import com.sentiexception.infrastructure.redis.RedisKeys;
 import org.junit.jupiter.api.Test;
@@ -8,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.Duration;
 
-@SpringBootTest
+@SpringBootTest(classes = BlogBootApplication.class)
 public class RedisTest {
 
     private final RedisClient redisClient;
