@@ -194,4 +194,12 @@
         SET view_count = IFNULL(view_count, 0) + 1
         WHERE id = #{articleId}
     </update>
+
+    <update id="logicalDeleteById">
+        UPDATE article
+        SET deleted = 1,
+            deleted_at = CURRENT_TIMESTAMP
+        WHERE id = #{articleId}
+          AND deleted = 0
+    </update>
 </mapper>

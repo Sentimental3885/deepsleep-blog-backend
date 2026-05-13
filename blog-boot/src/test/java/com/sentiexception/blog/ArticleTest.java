@@ -921,14 +921,9 @@ class ArticleTest {
                 .status(ArticleStatus.PUBLISHED)
                 .deleted(false)
                 .build();
-        AtomicReference<Article> deletedArticle = new AtomicReference<>();
 
         when(articleMapper.selectOne(any())).thenReturn(article);
-        doAnswer(invocation -> {
-            Article update = invocation.getArgument(0);
-            deletedArticle.set(update);
-            return 1;
-        }).when(articleMapper).updateById(any(Article.class));
+        when(articleMapper.logicalDeleteById(99L)).thenReturn(1);
 
         mockMvc.perform(
                         delete("/articles/99")
@@ -937,11 +932,7 @@ class ArticleTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()));
 
-        Article update = deletedArticle.get();
-        assertEquals(99L, update.getId());
-        assertEquals(true, update.getDeleted());
-        assertNotNull(update.getDeletedAt());
-        assertNull(update.getUpdatedAt());
+        verify(articleMapper).logicalDeleteById(99L);
         verify(tagApi).deleteArticleTags(99L);
     }
 

@@ -38,4 +38,6 @@ public interface ArticleMapper extends BaseMapper<Article> {
     ArticleDetailRow selectArticleDetailById(@Param("articleId") Long articleId);
 
     int increaseViewCount(@Param("articleId") Long articleId);
+
+    int logicalDeleteById(@Param("articleId") Long articleId);
 }

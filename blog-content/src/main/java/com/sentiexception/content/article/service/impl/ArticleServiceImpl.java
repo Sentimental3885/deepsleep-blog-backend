@@ -114,13 +114,7 @@ public class ArticleServiceImpl implements ArticleService {
     @Transactional
     public void delete(Long articleId) {
         loadOwnedArticle(articleId);
-        LocalDateTime deletedAt = LocalDateTime.now();
-        Article deletedArticle = Article.builder()
-                .id(articleId)
-                .deleted(true)
-                .deletedAt(deletedAt)
-                .build();
-        articleMapper.updateById(deletedArticle);
+        articleMapper.logicalDeleteById(articleId);
         tagApi.deleteArticleTags(articleId);
     }
 
