@@ -40,53 +40,6 @@ public class OSSTest {
         }
     }
 
-    File defaultAvatar = new File("D:\\resources\\default.jpg");
-    String defaultAvatarKey = "avatars/default.jpg";
-
-    void uploadDefaultAvatar() {
-        try (
-                BufferedInputStream bis = new BufferedInputStream(new FileInputStream(defaultAvatar))
-        ) {
-
-            UploadFile up = UploadFile.builder()
-                    .objectKey(defaultAvatarKey)
-                    .contentType("image/png")
-                    .size(defaultAvatar.length())
-                    .inputStream(bis)
-                    .build();
-
-            fileStorage.storage(up);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    File defaultCover = new File("D:\\resources\\hushui.jpg");
-    String defaultCoverKey = "covers/default.jpg";
-
-    @Test
-    void uploadDefaultCover() {
-        try (
-                BufferedInputStream bis = new BufferedInputStream(new FileInputStream(defaultCover))
-        ) {
-
-            UploadFile up = UploadFile.builder()
-                    .objectKey(defaultCoverKey)
-                    .contentType("image/png")
-                    .size(defaultCover.length())
-                    .inputStream(bis)
-                    .build();
-
-            fileStorage.storage(up);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-
-
     @Test
     void deleteTest() {
         fileStorage.delete(testObjectKey);

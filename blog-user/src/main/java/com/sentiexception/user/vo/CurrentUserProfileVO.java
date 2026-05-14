@@ -12,6 +12,7 @@ public record CurrentUserProfileVO(
         String username,
         String nickname,
         String avatarUrl,
+        String backgroundImageUrl,
         String bio,
         UserRole role,
         UserStatus status,

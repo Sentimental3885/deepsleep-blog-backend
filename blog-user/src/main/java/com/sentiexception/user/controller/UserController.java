@@ -5,6 +5,7 @@ import com.sentiexception.framework.security.anno.PublicApi;
 import com.sentiexception.user.dto.UpdateUserProfileRequest;
 import com.sentiexception.user.service.UserService;
 import com.sentiexception.user.vo.AvatarUploadVO;
+import com.sentiexception.user.vo.BackgroundImageUploadVO;
 import com.sentiexception.user.vo.CurrentUserProfileVO;
 import com.sentiexception.user.vo.PublicUserProfileVO;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,14 @@ public class UserController {
     }
 
     @PutMapping("/me/avatar")
-    public Result<AvatarUploadVO> updateMyProfile(@RequestParam("avatar") MultipartFile avatar) {
+    public Result<AvatarUploadVO> updateMyAvatar(@RequestParam("avatar") MultipartFile avatar) {
         return Result.success(userService.updateAvatar(avatar));
+    }
+
+    @PutMapping("/me/background-image")
+    public Result<BackgroundImageUploadVO> updateMyBackgroundImage(
+            @RequestParam("backgroundImage") MultipartFile backgroundImage
+    ) {
+        return Result.success(userService.updateBackgroundImage(backgroundImage));
     }
 }

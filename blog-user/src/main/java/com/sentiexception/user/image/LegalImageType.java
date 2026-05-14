@@ -9,8 +9,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Getter
 @RequiredArgsConstructor
@@ -58,16 +56,6 @@ public enum LegalImageType {
     private final String contentType;
 
     protected abstract boolean matchesMagicNumber(byte[] header);
-
-    private static final Set<String> LEGAL_CONTENT_TYPES =
-            Arrays.stream(values())
-                    .map(LegalImageType::getContentType)
-                    .collect(Collectors.toUnmodifiableSet());
-
-    public static boolean isLegal(String contentType) {
-        if (contentType == null || contentType.isBlank()) return false;
-        return LEGAL_CONTENT_TYPES.contains(contentType.toLowerCase(Locale.ROOT));
-    }
 
     public static LegalImageType fromContentType(String contentType) {
         if (contentType == null || contentType.isBlank()) {

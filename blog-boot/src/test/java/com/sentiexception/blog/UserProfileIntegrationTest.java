@@ -116,9 +116,11 @@ class UserProfileIntegrationTest {
                 .userId(1L)
                 .nickname("Alice")
                 .avatarKey("avatars/alice.png")
+                .backgroundImageKey("backgrounds/alice.png")
                 .bio("hello")
                 .build());
         when(fileStorage.getUrl("avatars/alice.png")).thenReturn("https://cdn/avatars/alice.png");
+        when(fileStorage.getUrl("backgrounds/alice.png")).thenReturn("https://cdn/backgrounds/alice.png");
 
         mockMvc.perform(
                         get("/users/me")
@@ -130,6 +132,7 @@ class UserProfileIntegrationTest {
                 .andExpect(jsonPath("$.data.username").value("alice"))
                 .andExpect(jsonPath("$.data.nickname").value("Alice"))
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/alice.png"))
+                .andExpect(jsonPath("$.data.backgroundImageUrl").value("https://cdn/backgrounds/alice.png"))
                 .andExpect(jsonPath("$.data.bio").value("hello"))
                 .andExpect(jsonPath("$.data.role").value(UserRole.USER.getCode()))
                 .andExpect(jsonPath("$.data.status").value(UserStatus.NORMAL.getCode()))
@@ -166,6 +169,7 @@ class UserProfileIntegrationTest {
                         .userId(1L)
                         .nickname("Alice")
                         .avatarKey("avatars/alice.png")
+                        .backgroundImageKey("backgrounds/alice.png")
                         .bio("hello")
                         .gender(Gender.UNKNOWN)
                         .build())
@@ -174,10 +178,12 @@ class UserProfileIntegrationTest {
                 .userId(1L)
                 .nickname("Alice Updated")
                 .avatarKey("avatars/alice.png")
+                .backgroundImageKey("backgrounds/alice.png")
                 .bio("new bio")
                 .gender(Gender.FEMALE)
                 .build());
         when(fileStorage.getUrl("avatars/alice.png")).thenReturn("https://cdn/avatars/alice.png");
+        when(fileStorage.getUrl("backgrounds/alice.png")).thenReturn("https://cdn/backgrounds/alice.png");
 
         mockMvc.perform(
                         put("/users/me/profile")
@@ -197,6 +203,7 @@ class UserProfileIntegrationTest {
                 .andExpect(jsonPath("$.data.username").value("alice"))
                 .andExpect(jsonPath("$.data.nickname").value("Alice Updated"))
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/alice.png"))
+                .andExpect(jsonPath("$.data.backgroundImageUrl").value("https://cdn/backgrounds/alice.png"))
                 .andExpect(jsonPath("$.data.bio").value("new bio"))
                 .andExpect(jsonPath("$.data.role").value(UserRole.USER.getCode()))
                 .andExpect(jsonPath("$.data.status").value(UserStatus.NORMAL.getCode()))
@@ -221,10 +228,12 @@ class UserProfileIntegrationTest {
                 .userId(2L)
                 .nickname("Author")
                 .avatarKey("avatars/author.png")
+                .backgroundImageKey("backgrounds/author.png")
                 .bio("author bio")
                 .gender(Gender.UNKNOWN)
                 .build());
         when(fileStorage.getUrl("avatars/author.png")).thenReturn("https://cdn/avatars/author.png");
+        when(fileStorage.getUrl("backgrounds/author.png")).thenReturn("https://cdn/backgrounds/author.png");
 
         mockMvc.perform(get("/users/2"))
                 .andExpect(status().isOk())
@@ -233,6 +242,7 @@ class UserProfileIntegrationTest {
                 .andExpect(jsonPath("$.data.username").value("author"))
                 .andExpect(jsonPath("$.data.nickname").value("Author"))
                 .andExpect(jsonPath("$.data.avatarUrl").value("https://cdn/avatars/author.png"))
+                .andExpect(jsonPath("$.data.backgroundImageUrl").value("https://cdn/backgrounds/author.png"))
                 .andExpect(jsonPath("$.data.bio").value("author bio"))
                 .andExpect(jsonPath("$.data.createdAt").value("2026-05-13T09:30:00"))
                 .andExpect(jsonPath("$.data.role").doesNotExist())
@@ -247,6 +257,7 @@ class UserProfileIntegrationTest {
                 .userId(1L)
                 .nickname("Alice")
                 .avatarKey("avatars/old.png")
+                .backgroundImageKey("backgrounds/old.png")
                 .bio("hello")
                 .gender(Gender.UNKNOWN)
                 .build());
@@ -264,20 +275,63 @@ class UserProfileIntegrationTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
-                .andExpect(jsonPath("$.data.avatarKey").value(startsWith("avatar/1/")))
-                .andExpect(jsonPath("$.data.avatarUrl").value(startsWith("https://cdn/avatar/1/")));
+                .andExpect(jsonPath("$.data.avatarKey").value(startsWith("avatars/1/")))
+                .andExpect(jsonPath("$.data.avatarUrl").value(startsWith("https://cdn/avatars/1/")));
 
         ArgumentCaptor<UploadFile> uploadCaptor = ArgumentCaptor.forClass(UploadFile.class);
         verify(fileStorage).storage(uploadCaptor.capture());
         assertEquals("image/png", uploadCaptor.getValue().contentType());
-        assertTrue(uploadCaptor.getValue().objectKey().startsWith("avatar/1/"));
+        assertTrue(uploadCaptor.getValue().objectKey().startsWith("avatars/1/"));
         assertTrue(uploadCaptor.getValue().objectKey().endsWith(".png"));
 
         ArgumentCaptor<UserProfile> profileCaptor = ArgumentCaptor.forClass(UserProfile.class);
         verify(userProfileMapper).updateById(profileCaptor.capture());
         UserProfile updateProfile = profileCaptor.getValue();
         assertEquals(10L, updateProfile.getId());
-        assertTrue(updateProfile.getAvatarKey().startsWith("avatar/1/"));
+        assertTrue(updateProfile.getAvatarKey().startsWith("avatars/1/"));
+        assertNotNull(updateProfile.getUpdatedAt());
+    }
+
+    @Test
+    void shouldUpdateCurrentUserBackgroundImage() throws Exception {
+        stubAuthenticatedUser(1L);
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .id(10L)
+                .userId(1L)
+                .nickname("Alice")
+                .avatarKey("avatars/old.png")
+                .backgroundImageKey("backgrounds/old.png")
+                .bio("hello")
+                .gender(Gender.UNKNOWN)
+                .build());
+        when(userProfileMapper.updateById(any(UserProfile.class))).thenReturn(1);
+        when(fileStorage.getUrl(anyString())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        multipart("/users/me/background-image")
+                                .file(pngAvatar("backgroundImage"))
+                                .with(request -> {
+                                    request.setMethod("PUT");
+                                    return request;
+                                })
+                                .header("token", "access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.backgroundImageKey").value(startsWith("backgrounds/1/")))
+                .andExpect(jsonPath("$.data.backgroundImageUrl").value(startsWith("https://cdn/backgrounds/1/")));
+
+        ArgumentCaptor<UploadFile> uploadCaptor = ArgumentCaptor.forClass(UploadFile.class);
+        verify(fileStorage).storage(uploadCaptor.capture());
+        assertEquals("image/png", uploadCaptor.getValue().contentType());
+        assertTrue(uploadCaptor.getValue().objectKey().startsWith("backgrounds/1/"));
+        assertTrue(uploadCaptor.getValue().objectKey().endsWith(".png"));
+
+        ArgumentCaptor<UserProfile> profileCaptor = ArgumentCaptor.forClass(UserProfile.class);
+        verify(userProfileMapper).updateById(profileCaptor.capture());
+        UserProfile updateProfile = profileCaptor.getValue();
+        assertEquals(10L, updateProfile.getId());
+        assertTrue(updateProfile.getBackgroundImageKey().startsWith("backgrounds/1/"));
         assertNotNull(updateProfile.getUpdatedAt());
     }
 

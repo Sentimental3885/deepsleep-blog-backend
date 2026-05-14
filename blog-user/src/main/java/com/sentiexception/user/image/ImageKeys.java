@@ -10,6 +10,7 @@ import java.time.LocalDate;
 public enum ImageKeys {
 
     AVATAR("avatars"),
+    BACKGROUND("backgrounds"),
     ;
 
     /**

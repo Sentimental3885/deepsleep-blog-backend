@@ -19,6 +19,7 @@ public class UserProfile {
     private Long userId;
     private String nickname;
     private String avatarKey;
+    private String backgroundImageKey;
     private String bio;
     private Gender gender;
     private LocalDateTime createdAt;

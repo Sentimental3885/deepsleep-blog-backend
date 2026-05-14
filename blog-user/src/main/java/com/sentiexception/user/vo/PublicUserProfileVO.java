@@ -10,6 +10,7 @@ public record PublicUserProfileVO(
         String username,
         String nickname,
         String avatarUrl,
+        String backgroundImageUrl,
         String bio,
         LocalDateTime createdAt
 ) {
