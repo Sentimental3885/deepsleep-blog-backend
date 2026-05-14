@@ -2,6 +2,7 @@ package com.sentiexception.auth.interceptor;
 
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
+import com.sentiexception.framework.log.RequestLogInterceptor;
 import com.sentiexception.framework.security.anno.AdminApi;
 import com.sentiexception.framework.security.anno.PublicApi;
 import com.sentiexception.framework.security.context.CurrentUser;
@@ -77,7 +78,7 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        parseAccessToken(accessToken);
+        parseAccessToken(accessToken, request);
 
         if (!CurrentUser.isAdmin() && handlerMethod.hasMethodAnnotation(AdminApi.class)) {
             throw new BizException(BizCode.AUTH_ADMIN_REQUIRED);
@@ -86,7 +87,10 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private void parseAccessToken(String accessToken) {
+    private void parseAccessToken(
+            String accessToken,
+            @NonNull HttpServletRequest request
+    ) {
         if (accessToken == null || accessToken.isBlank()) {
             throw new BizException(BizCode.AUTH_ACCESS_TOKEN_MISSING);
         }
@@ -106,6 +110,8 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
             CurrentUser.setDetail(
                     payload.userId(), UserRole.of(payload.role()).toRole()
             );
+
+            request.setAttribute(RequestLogInterceptor.CURRENT_USER_ATTR, payload.userId());
 
         } catch (ExpiredJwtException eje) {
             CurrentUser.removeDetail();

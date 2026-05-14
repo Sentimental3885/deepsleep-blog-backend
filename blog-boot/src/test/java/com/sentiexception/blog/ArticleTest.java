@@ -1,7 +1,7 @@
 package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
-import com.sentiexception.auth.config.WebConfig;
+import com.sentiexception.auth.config.AuthWebConfig;
 import com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
@@ -533,7 +533,7 @@ class ArticleTest {
                         .coverKey("cover-50")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarUrl("https://avatar/alice.png")
+                        .authorAvatarKey("https://avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(100L)
@@ -549,7 +549,7 @@ class ArticleTest {
                         .coverKey("cover-49")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarUrl("https://avatar/alice.png")
+                        .authorAvatarKey("https://avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(90L)
@@ -565,7 +565,7 @@ class ArticleTest {
                         .coverKey("cover-48")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarUrl("https://avatar/alice.png")
+                        .authorAvatarKey("https://avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(80L)
@@ -1208,7 +1208,7 @@ class ArticleTest {
     @Import({
             ArticleController.class,
             ArticleServiceImpl.class,
-            WebConfig.class,
+            AuthWebConfig.class,
             JwtAuthenticationInterceptor.class,
             GlobalExceptionHandler.class,
             MockBeansConfig.class

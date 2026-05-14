@@ -309,6 +309,7 @@ public class ArticleServiceImpl implements ArticleService {
 
     private PublicArticleListItemVO toPublicArticleListItemVO(PublicArticleListItemRow row, List<TagInfo> articleTagInfo) {
         String coverUrl = fileStorageApi.getUrl(row.coverKey());
+        String avatarUrl = fileStorageApi.getUrl(row.authorAvatarKey());
         List<ArticleTagVO> tags = articleTagInfo.stream()
                 .map(info -> new ArticleTagVO(info.id(), info.name()))
                 .toList();
@@ -320,7 +321,7 @@ public class ArticleServiceImpl implements ArticleService {
                 coverUrl,
                 row.authorId(),
                 row.authorName(),
-                row.authorAvatarUrl(),
+                avatarUrl,
                 row.categoryId(),
                 row.categoryName(),
                 tags,

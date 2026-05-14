@@ -12,7 +12,7 @@ public record PublicArticleListItemRow(
         String coverKey,
         Long authorId,
         String authorName,
-        String authorAvatarUrl,
+        String authorAvatarKey,
         Long categoryId,
         String categoryName,
         Long viewCount,

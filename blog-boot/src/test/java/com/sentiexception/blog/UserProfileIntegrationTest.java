@@ -1,7 +1,7 @@
 package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
-import com.sentiexception.auth.config.WebConfig;
+import com.sentiexception.auth.config.AuthWebConfig;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.framework.exception.GlobalExceptionHandler;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
@@ -238,7 +238,7 @@ class UserProfileIntegrationTest {
     @Import({
             UserController.class,
             UserServiceImpl.class,
-            WebConfig.class,
+            AuthWebConfig.class,
             com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
             GlobalExceptionHandler.class,
             MockBeansConfig.class

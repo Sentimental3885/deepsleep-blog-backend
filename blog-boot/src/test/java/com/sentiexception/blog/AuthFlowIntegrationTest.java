@@ -2,7 +2,7 @@ package com.sentiexception.blog;
 
 import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sentiexception.auth.config.WebConfig;
+import com.sentiexception.auth.config.AuthWebConfig;
 import com.sentiexception.auth.controller.AuthController;
 import com.sentiexception.auth.controller.PingController;
 import com.sentiexception.auth.service.impl.AuthServiceImpl;
@@ -111,7 +111,7 @@ class AuthFlowIntegrationTest {
     @Test
     void logoutAllShouldInvalidateOldAccessToken() throws Exception {
         when(tokenRedisOperator.consumeRefreshToken("refresh-token-1")).thenReturn(1L);
-        doAnswer(invocation -> {
+        doAnswer(_ -> {
             tokenVersion.incrementAndGet();
             return null;
         }).when(userAuthApi).incrTokenVersion(1L);
@@ -119,10 +119,10 @@ class AuthFlowIntegrationTest {
         when(jwtTokenUtils.parse("old-access-token"))
                 .thenReturn(new JwtPayload(1L, UserRole.USER.getCode(), 1));
         when(userAuthApi.loadAuthInfoById(1L))
-                .thenAnswer(invocation -> Optional.of(normalUser(tokenVersion.get())));
+                .thenAnswer(_ -> Optional.of(normalUser(tokenVersion.get())));
         when(tokenRedisOperator.getTokenVersion(1L)).thenReturn(Optional.empty());
         when(userAuthApi.getTokenVersion(1L))
-                .thenAnswer(invocation -> Optional.of(tokenVersion.get()));
+                .thenAnswer(_ -> Optional.of(tokenVersion.get()));
 
         mockMvc.perform(
                         post("/auth/logout-all")
@@ -240,7 +240,7 @@ class AuthFlowIntegrationTest {
             AuthController.class,
             PingController.class,
             AuthServiceImpl.class,
-            WebConfig.class,
+            AuthWebConfig.class,
             com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
             GlobalExceptionHandler.class,
             MockBeansConfig.class

@@ -86,7 +86,7 @@
         a.cover_key AS coverKey,
         a.author_id AS authorId,
         COALESCE(up.nickname, u.username) AS authorName,
-        up.avatar_url AS authorAvatarUrl,
+        up.avatar_key AS authorAvatarKey,
         a.category_id AS categoryId,
         c.name AS categoryName,
         a.view_count AS viewCount,
