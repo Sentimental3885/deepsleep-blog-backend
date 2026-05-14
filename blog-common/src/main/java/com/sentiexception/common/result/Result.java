@@ -54,4 +54,13 @@ public record Result<T>(
         );
     }
 
+    public static <T> Result<T> error(BizCode bizCode, T data, String msg) {
+        return new Result<>(
+                bizCode.getCode(),
+                msg,
+                data,
+                System.currentTimeMillis()
+        );
+    }
+
 }

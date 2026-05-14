@@ -13,6 +13,12 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -92,23 +98,31 @@ public class GlobalExceptionHandler {
      * 请求体字段校验异常
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public <T> ResponseEntity<Result<T>> handleMethodArgumentNotValid(
+    public  ResponseEntity<Result<Map<String, String>>> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
             HttpServletRequest request
     ) {
-        FieldError e = ex.getBindingResult().getFieldErrors().getFirst();
-        String msg = e.getField() + ": " + e.getDefaultMessage();
+
+        Map<String, String> fieldErrors = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .collect(Collectors.toMap(
+                        FieldError::getField,
+                        error -> Objects.toString(error.getDefaultMessage(), "参数校验失败"),
+                        (first, ignored) -> first,
+                        LinkedHashMap::new
+                ));
 
         log.warn(
                 "请求体字段不合规范 | 信息：{} | 路径：{} {}",
-                msg,
+                fieldErrors,
                 request.getMethod(),
                 request.getRequestURI()
         );
         return ResponseEntity
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
-                        Result.error(BizCode.BAD_REQUEST, msg)
+                        Result.error(BizCode.BAD_REQUEST, fieldErrors, "请求体字段格式错误")
                 );
     }
 

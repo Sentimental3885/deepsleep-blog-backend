@@ -7,16 +7,16 @@ import org.hibernate.validator.constraints.Length;
 import java.util.List;
 
 public record ArticleDraftRequest(
-        @NotBlank
-        @Length(max = 100)
+        @NotBlank(message = "标题内容不能为空")
+        @Length(max = 100, message = "标题不能超过100个字符")
         String title,
 
-        @NotBlank
+        @NotBlank(message = "正文不能为空")
         String content,
         String summary,
         String coverKey,
 
-        @NotNull
+        @NotNull(message = "文章分类不能为空")
         Long categoryId,
         List<String> tagNames
 ) {
