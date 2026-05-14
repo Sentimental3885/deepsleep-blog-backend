@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.sentiexception.auth.config.AuthWebConfig;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.framework.exception.GlobalExceptionHandler;
+import com.sentiexception.infrastructure.file.model.UploadFile;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
 import com.sentiexception.infrastructure.jwt.api.JwtPayload;
 import com.sentiexception.infrastructure.jwt.api.JwtTokenUtils;
@@ -16,11 +17,14 @@ import com.sentiexception.user.domain.entity.UserProfile;
 import com.sentiexception.user.domain.enums.Gender;
 import com.sentiexception.user.domain.enums.UserRole;
 import com.sentiexception.user.domain.enums.UserStatus;
+import com.sentiexception.user.image.ImageFileProperties;
+import com.sentiexception.user.image.ImageFileStorage;
 import com.sentiexception.user.mapper.UserMapper;
 import com.sentiexception.user.mapper.UserProfileMapper;
 import com.sentiexception.user.service.impl.UserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
@@ -35,14 +39,22 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.util.unit.DataSize;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -168,7 +180,7 @@ class UserProfileIntegrationTest {
         when(fileStorage.getUrl("avatars/alice.png")).thenReturn("https://cdn/avatars/alice.png");
 
         mockMvc.perform(
-                        put("/api/users/me/profile")
+                        put("/users/me/profile")
                                 .header("token", "access-token")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
@@ -227,6 +239,134 @@ class UserProfileIntegrationTest {
                 .andExpect(jsonPath("$.data.status").doesNotExist());
     }
 
+    @Test
+    void shouldUpdateCurrentUserAvatar() throws Exception {
+        stubAuthenticatedUser(1L);
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .id(10L)
+                .userId(1L)
+                .nickname("Alice")
+                .avatarKey("avatars/old.png")
+                .bio("hello")
+                .gender(Gender.UNKNOWN)
+                .build());
+        when(userProfileMapper.updateById(any(UserProfile.class))).thenReturn(1);
+        when(fileStorage.getUrl(anyString())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        multipart("/users/me/avatar")
+                                .file(pngAvatar("avatar"))
+                                .with(request -> {
+                                    request.setMethod("PUT");
+                                    return request;
+                                })
+                                .header("token", "access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.avatarKey").value(startsWith("avatar/1/")))
+                .andExpect(jsonPath("$.data.avatarUrl").value(startsWith("https://cdn/avatar/1/")));
+
+        ArgumentCaptor<UploadFile> uploadCaptor = ArgumentCaptor.forClass(UploadFile.class);
+        verify(fileStorage).storage(uploadCaptor.capture());
+        assertEquals("image/png", uploadCaptor.getValue().contentType());
+        assertTrue(uploadCaptor.getValue().objectKey().startsWith("avatar/1/"));
+        assertTrue(uploadCaptor.getValue().objectKey().endsWith(".png"));
+
+        ArgumentCaptor<UserProfile> profileCaptor = ArgumentCaptor.forClass(UserProfile.class);
+        verify(userProfileMapper).updateById(profileCaptor.capture());
+        UserProfile updateProfile = profileCaptor.getValue();
+        assertEquals(10L, updateProfile.getId());
+        assertTrue(updateProfile.getAvatarKey().startsWith("avatar/1/"));
+        assertNotNull(updateProfile.getUpdatedAt());
+    }
+
+    @Test
+    void shouldRejectAvatarWhenContentTypeDoesNotMatchImageBody() throws Exception {
+        stubAuthenticatedUser(1L);
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .id(10L)
+                .userId(1L)
+                .build());
+
+        MockMultipartFile avatar = new MockMultipartFile(
+                "avatar",
+                "avatar.jpg",
+                MediaType.IMAGE_JPEG_VALUE,
+                pngBytes()
+        );
+
+        mockMvc.perform(
+                        multipart("/users/me/avatar")
+                                .file(avatar)
+                                .with(request -> {
+                                    request.setMethod("PUT");
+                                    return request;
+                                })
+                                .header("token", "access-token")
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(BizCode.USER_IMAGE_FILE_TYPE_NOT_SUPPORT.getCode()));
+
+        verify(fileStorage, never()).storage(any());
+        verify(userProfileMapper, never()).updateById(any(UserProfile.class));
+    }
+
+    @Test
+    void shouldNotUpdateAvatarWhenUploadFails() throws Exception {
+        stubAuthenticatedUser(1L);
+        when(userProfileMapper.selectOne(any())).thenReturn(UserProfile.builder()
+                .id(10L)
+                .userId(1L)
+                .build());
+        doThrow(new RuntimeException("upload failed")).when(fileStorage).storage(any(UploadFile.class));
+
+        mockMvc.perform(
+                        multipart("/users/me/avatar")
+                                .file(pngAvatar("avatar"))
+                                .with(request -> {
+                                    request.setMethod("PUT");
+                                    return request;
+                                })
+                                .header("token", "access-token")
+                )
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value(BizCode.USER_IMAGE_UPLOAD_FAILED.getCode()));
+
+        verify(userProfileMapper, never()).updateById(any(UserProfile.class));
+    }
+
+    private void stubAuthenticatedUser(Long userId) {
+        when(jwtTokenUtils.parse("access-token"))
+                .thenReturn(new JwtPayload(userId, UserRole.USER.getCode(), 3));
+        when(userAuthApi.loadAuthInfoById(userId))
+                .thenReturn(Optional.of(new UserAuthInfo(
+                        userId,
+                        "alice",
+                        "encoded-password",
+                        UserRole.USER,
+                        UserStatus.NORMAL,
+                        3
+                )));
+        when(tokenRedisOperator.getTokenVersion(userId)).thenReturn(Optional.of(3));
+    }
+
+    private MockMultipartFile pngAvatar(String name) {
+        return new MockMultipartFile(
+                name,
+                "avatar.png",
+                MediaType.IMAGE_PNG_VALUE,
+                pngBytes()
+        );
+    }
+
+    private byte[] pngBytes() {
+        return new byte[] {
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x00
+        };
+    }
+
     @SpringBootConfiguration
     @EnableAutoConfiguration(exclude = {
             DataSourceAutoConfiguration.class,
@@ -238,6 +378,7 @@ class UserProfileIntegrationTest {
     @Import({
             UserController.class,
             UserServiceImpl.class,
+            ImageFileStorage.class,
             AuthWebConfig.class,
             com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
             GlobalExceptionHandler.class,
@@ -277,6 +418,11 @@ class UserProfileIntegrationTest {
         @Bean
         FileStorage fileStorage() {
             return Mockito.mock(FileStorage.class);
+        }
+
+        @Bean
+        ImageFileProperties imageFileProperties() {
+            return new ImageFileProperties(DataSize.ofMegabytes(2));
         }
     }
 }

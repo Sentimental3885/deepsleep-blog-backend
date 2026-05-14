@@ -39,7 +39,7 @@ public class AliyunOSSOperator {
             if (se != null) {
                 log.error("上传文件到阿里云OSS失败： requestID={} errorCode={}\n", se.requestId(), se.errorCode());
             }
-            throw new OssUploadException("文件上传失败", e);
+            throw new OssUploadException("阿里云OSS文件上传失败", e);
         }
     }
 
@@ -63,7 +63,7 @@ public class AliyunOSSOperator {
             if (se != null) {
                log.error("从阿里云OSS删除文件失败： requestID={} errorCode={}\n", se.requestId(), se.errorCode());
             }
-            throw new OssUploadException("文件删除失败", e);
+            throw new OssUploadException("阿里云OSS文件删除失败", e);
         }
 
     }

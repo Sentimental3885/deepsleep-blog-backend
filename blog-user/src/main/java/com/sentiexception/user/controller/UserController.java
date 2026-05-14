@@ -4,11 +4,13 @@ import com.sentiexception.common.result.Result;
 import com.sentiexception.framework.security.anno.PublicApi;
 import com.sentiexception.user.dto.UpdateUserProfileRequest;
 import com.sentiexception.user.service.UserService;
+import com.sentiexception.user.vo.AvatarUploadVO;
 import com.sentiexception.user.vo.CurrentUserProfileVO;
 import com.sentiexception.user.vo.PublicUserProfileVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/users")
@@ -31,5 +33,10 @@ public class UserController {
     @PutMapping("/me/profile")
     public Result<CurrentUserProfileVO> updateMyProfile(@Validated @RequestBody UpdateUserProfileRequest request) {
         return Result.success(userService.updateCurrentUserProfile(request));
+    }
+
+    @PutMapping("/me/avatar")
+    public Result<AvatarUploadVO> updateMyProfile(@RequestParam("avatar") MultipartFile avatar) {
+        return Result.success(userService.updateAvatar(avatar));
     }
 }

@@ -7,7 +7,6 @@ import java.io.InputStream;
 
 @Builder
 public record UploadFile (
-        @NonNull String originalFilename,
         @NonNull String objectKey,
         String contentType,
         long size,

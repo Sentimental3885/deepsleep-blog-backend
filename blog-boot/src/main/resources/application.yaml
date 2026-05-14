@@ -55,3 +55,7 @@ mybatis-plus:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %clr(%5p) %clr(${PID:- }){magenta} --- [%15.15t] %clr(%-40.40logger{39}){cyan} [%X{traceId:-N/A}] : %m%n%wEx"
+
+file:
+  image:
+    max-image-size: 5MB

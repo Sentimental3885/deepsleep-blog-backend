@@ -9,13 +9,17 @@ import com.sentiexception.user.domain.entity.User;
 import com.sentiexception.user.domain.entity.UserProfile;
 import com.sentiexception.user.domain.enums.UserStatus;
 import com.sentiexception.user.dto.UpdateUserProfileRequest;
+import com.sentiexception.user.image.ImageFileStorage;
+import com.sentiexception.user.image.ImageKeys;
 import com.sentiexception.user.mapper.UserMapper;
 import com.sentiexception.user.mapper.UserProfileMapper;
 import com.sentiexception.user.service.UserService;
+import com.sentiexception.user.vo.AvatarUploadVO;
 import com.sentiexception.user.vo.CurrentUserProfileVO;
 import com.sentiexception.user.vo.PublicUserProfileVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -26,6 +30,7 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final UserProfileMapper userProfileMapper;
     private final FileStorage fileStorage;
+    private final ImageFileStorage imageFileStorage;
 
     @Override
     public CurrentUserProfileVO getCurrentUserProfile() {
@@ -117,6 +122,42 @@ public class UserServiceImpl implements UserService {
                 .bio(profile.getBio())
                 .createdAt(user.getCreatedAt())
                 .build();
+    }
+
+    @Override
+    public AvatarUploadVO updateAvatar(MultipartFile avatar) {
+        Long userId = CurrentUser.id();
+
+        UserProfile profile = userProfileMapper.selectOne(
+                new LambdaQueryWrapper<UserProfile>()
+                        .eq(UserProfile::getUserId, userId)
+        );
+        if (profile == null) {
+            throw new BizException(BizCode.USER_PROFILE_NOT_FOUND);
+        }
+
+        String avatarKey = imageFileStorage.uploadImageFile(ImageKeys.AVATAR, userId, avatar);
+
+        UserProfile updateProfile = UserProfile.builder()
+                .id(profile.getId())
+                .avatarKey(avatarKey)
+                .updatedAt(LocalDateTime.now())
+                .build();
+        int updated = userProfileMapper.updateById(updateProfile);
+        if (updated <= 0) {
+            deleteUploadedAvatarQuietly(avatarKey);
+            throw new BizException(BizCode.USER_PROFILE_UPDATE_FAILED);
+        }
+
+        return new AvatarUploadVO(avatarKey, fileStorage.getUrl(avatarKey));
+    }
+
+    private void deleteUploadedAvatarQuietly(String avatarKey) {
+        try {
+            fileStorage.delete(avatarKey);
+        } catch (RuntimeException ignored) {
+            // 上传已成功但资料更新失败时，删除失败不应覆盖原始业务错误。
+        }
     }
 
 }

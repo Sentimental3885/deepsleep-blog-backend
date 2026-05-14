@@ -27,7 +27,11 @@ public class OSSTest {
         ) {
 
             UploadFile up = UploadFile.builder()
-                    .originalFilename("demo.png").objectKey("demo/demo.png").contentType("image/png").size(testSrc.length()).inputStream(bis).build();
+                    .objectKey("demo/demo.png")
+                    .contentType("image/png")
+                    .size(testSrc.length())
+                    .inputStream(bis)
+                    .build();
 
             fileStorage.storage(up);
 
@@ -45,7 +49,6 @@ public class OSSTest {
         ) {
 
             UploadFile up = UploadFile.builder()
-                    .originalFilename("demo.png")
                     .objectKey(defaultAvatarKey)
                     .contentType("image/png")
                     .size(defaultAvatar.length())
@@ -69,7 +72,6 @@ public class OSSTest {
         ) {
 
             UploadFile up = UploadFile.builder()
-                    .originalFilename("demo.png")
                     .objectKey(defaultCoverKey)
                     .contentType("image/png")
                     .size(defaultCover.length())
