@@ -26,7 +26,6 @@ public class UserRegisterApiImpl implements UserRegisterApi {
     private final UserProfileMapper userProfileMapper;
     private final PasswordEncoder passwordEncoder;
 
-    private static final String DEFAULT_AVATAR_KEY = "";
     private static final String DEFAULT_BIOGRAPHY = "这个人很懒，什么都没有留下呢~";
 
     @Override
@@ -48,7 +47,6 @@ public class UserRegisterApiImpl implements UserRegisterApi {
         UserProfile newProfile = UserProfile.builder()
                 .userId(newUser.getId())
                 .nickname(command.username())
-                .avatarKey(DEFAULT_AVATAR_KEY)
                 .bio(DEFAULT_BIOGRAPHY)
                 .gender(Gender.UNKNOWN)
                 .build();

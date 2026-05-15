@@ -64,7 +64,8 @@ public class GlobalExceptionHandler {
                 "无效的枚举类编号 | 信息：{} | 路径：{} {}",
                 ie.getMessage(),
                 request.getMethod(),
-                request.getRequestURI()
+                request.getRequestURI(),
+                ie
         );
         return ResponseEntity
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
