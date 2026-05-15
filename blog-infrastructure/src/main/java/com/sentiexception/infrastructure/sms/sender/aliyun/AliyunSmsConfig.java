@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(prefix = "sms", name = "enabled", havingValue = "true")
-@ConditionalOnProperty(prefix = "sms", name = "provider", havingValue = "aliyun")
+@ConditionalOnProperty(prefix = "blog.sms", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "blog.sms", name = "provider", havingValue = "aliyun")
 @EnableConfigurationProperties(AliyunSmsProperties.class)
 public class AliyunSmsConfig {
 

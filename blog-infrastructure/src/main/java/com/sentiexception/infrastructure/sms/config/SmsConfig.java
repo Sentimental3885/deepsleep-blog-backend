@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(SmsProperties.class)
-@ConditionalOnProperty(prefix = "sms", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = "blog.sms", name = "enabled", havingValue = "true")
 public class SmsConfig {
 
     @Bean

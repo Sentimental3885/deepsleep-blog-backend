@@ -88,7 +88,7 @@ public enum BizCode {
     TAG_NOT_FOUND(13200, "标签不存在", 404),
     TAG_INVALID(13201, "文章标签非法", 400),
 
-
+    UPLOAD_SIZE_TOO_LARGE(19999, "请求/请求文件体积过大", 400)
     ;
 
 

@@ -1,6 +1,6 @@
 spring:
   application:
-    name: blog-boot
+    name: deepsleep-blog-backend
 
   data:
     redis:
@@ -14,6 +14,11 @@ spring:
     url: jdbc:mysql://8.130.108.118:3306/deepsleep-blog-db
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+
+  servlet:
+    multipart:
+      max-request-size: 20MB
+      max-file-size: 10MB
 
 aliyun:
   oss:
@@ -51,10 +56,6 @@ mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
   mapper-locations: classpath*:/mapper/**/*.xml
-
-logging:
-  pattern:
-    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %clr(%5p) %clr(${PID:- }){magenta} --- [%15.15t] %clr(%-40.40logger{39}){cyan} [%X{traceId:-N/A}] : %m%n%wEx"
 
 file:
   image:

@@ -12,6 +12,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -97,7 +98,7 @@ public class GlobalExceptionHandler {
      * 请求体字段校验异常
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public  ResponseEntity<Result<Map<String, String>>> handleMethodArgumentNotValid(
+    public  ResponseEntity<Result<Map<String, String>>> handleMethodArgumentNotValidException(
             MethodArgumentNotValidException ex,
             HttpServletRequest request
     ) {
@@ -122,6 +123,26 @@ public class GlobalExceptionHandler {
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
                         Result.error(BizCode.BAD_REQUEST, fieldErrors, "请求体字段格式错误")
+                );
+    }
+
+    /**
+     * 处理上传超限异常
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public <T> ResponseEntity<Result<T>> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException ex,
+            HttpServletRequest request
+    ) {
+        log.warn(
+                "上传超限 | 路径：{} {}",
+                request.getMethod(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(BizCode.UPLOAD_SIZE_TOO_LARGE.getHttpStatus())
+                .body(
+                        Result.error(BizCode.UPLOAD_SIZE_TOO_LARGE)
                 );
     }
 
