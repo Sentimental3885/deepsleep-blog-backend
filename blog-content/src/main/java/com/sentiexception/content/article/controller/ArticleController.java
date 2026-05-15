@@ -66,7 +66,7 @@ public class ArticleController {
         return Result.success(articleService.publicArticles(queryParam));
     }
 
-    @PublicApi
+    @PublicApi(operationalAuth = true)
     @GetMapping("/{articleId}")
     public Result<ArticleDetailVO> articleDetail(@PathVariable Long articleId) {
         return Result.success(articleService.articleDetail(articleId));

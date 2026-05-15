@@ -69,7 +69,7 @@
     </appender>
 
     <!-- 开发环境：可以更详细 -->
-    <springProfile name="dev">
+    <springProfile name="dev | default">
         <logger name="com.sentiexception" level="DEBUG"/>
         <logger name="org.springframework" level="INFO"/>
         <logger name="org.mybatis" level="DEBUG"/>

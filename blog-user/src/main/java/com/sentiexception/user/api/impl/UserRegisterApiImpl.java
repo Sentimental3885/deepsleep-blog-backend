@@ -26,6 +26,8 @@ public class UserRegisterApiImpl implements UserRegisterApi {
     private final UserProfileMapper userProfileMapper;
     private final PasswordEncoder passwordEncoder;
 
+    private static final int INITIAL_TOKEN_VERSION = 1;
+
     private static final String DEFAULT_BIOGRAPHY = "这个人很懒，什么都没有留下呢~";
 
     @Override
@@ -41,6 +43,7 @@ public class UserRegisterApiImpl implements UserRegisterApi {
                 .passwordHash(passwordHash)
                 .role(UserRole.USER)
                 .status(UserStatus.NORMAL)
+                .tokenVersion(INITIAL_TOKEN_VERSION)
                 .build();
         userMapper.insert(newUser);
 
