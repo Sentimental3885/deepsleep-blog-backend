@@ -195,6 +195,22 @@
         WHERE id = #{articleId}
     </update>
 
+    <update id="increaseCommentStats">
+        UPDATE article
+        SET comment_count = IFNULL(comment_count, 0) + 1,
+            hot_score = IFNULL(hot_score, 0) + 5
+        WHERE id = #{articleId}
+          AND deleted = 0
+    </update>
+
+    <update id="decreaseCommentStats">
+        UPDATE article
+        SET comment_count = GREATEST(IFNULL(comment_count, 0) - #{deletedCount}, 0),
+            hot_score = GREATEST(IFNULL(hot_score, 0) - #{deletedCount} * 5, 0)
+        WHERE id = #{articleId}
+          AND deleted = 0
+    </update>
+
     <update id="logicalDeleteById">
         UPDATE article
         SET deleted = 1,

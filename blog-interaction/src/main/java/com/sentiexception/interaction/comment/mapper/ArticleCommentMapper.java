@@ -26,6 +26,8 @@ public interface ArticleCommentMapper extends BaseMapper<ArticleComment> {
             @Param("limit") Integer limit
     );
 
+    int countNormalCommentTree(@Param("articleId") Long articleId, @Param("commentId") Long commentId);
+
     int logicalDeleteById(@Param("commentId") Long commentId);
 
     int logicalDeleteCommentTree(@Param("articleId") Long articleId, @Param("commentId") Long commentId);

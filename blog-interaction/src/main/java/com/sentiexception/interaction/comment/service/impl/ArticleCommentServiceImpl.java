@@ -4,6 +4,10 @@ import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.common.page.Cursor;
 import com.sentiexception.common.page.CursorPageResult;
+import com.sentiexception.content.article.domain.entity.Article;
+import com.sentiexception.content.article.domain.enums.ArticleStatus;
+import com.sentiexception.content.article.domain.enums.ArticleVisibility;
+import com.sentiexception.content.article.mapper.ArticleMapper;
 import com.sentiexception.framework.security.context.CurrentUser;
 import com.sentiexception.interaction.comment.domain.entity.ArticleComment;
 import com.sentiexception.interaction.comment.domain.enums.CommentStatus;
@@ -28,11 +32,14 @@ import java.util.List;
 public class ArticleCommentServiceImpl implements ArticleCommentService {
 
     private final ArticleCommentMapper articleCommentMapper;
+    private final ArticleMapper articleMapper;
     private final FileStorage fileStorage;
 
     @Override
     @Transactional
     public void postArticleComment(Long articleId, PostCommentRequest request) {
+        loadCommentableArticle(articleId);
+
         ArticleComment comment = ArticleComment.builder()
                 .articleId(articleId)
                 .userId(CurrentUser.id())
@@ -44,12 +51,14 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
                 .build();
 
         articleCommentMapper.insert(comment);
+        articleMapper.increaseCommentStats(articleId);
     }
 
     @Override
     @Transactional
     public void replyComment(Long commentId, PostCommentRequest request) {
         ArticleComment repliedComment = loadNormalComment(commentId);
+        loadCommentableArticle(repliedComment.getArticleId());
 
         ArticleComment comment = ArticleComment.builder()
                 .articleId(repliedComment.getArticleId())
@@ -62,6 +71,7 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
                 .build();
 
         articleCommentMapper.insert(comment);
+        articleMapper.increaseCommentStats(repliedComment.getArticleId());
     }
 
     private Long resolveRootId(ArticleComment repliedComment) {
@@ -81,10 +91,13 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
         }
 
         if (isRootComment(comment)) {
+            int deletedCount = articleCommentMapper.countNormalCommentTree(comment.getArticleId(), comment.getId());
             articleCommentMapper.logicalDeleteCommentTree(comment.getArticleId(), comment.getId());
+            decreaseCommentStats(comment.getArticleId(), deletedCount);
             return;
         }
-        articleCommentMapper.logicalDeleteById(comment.getId());
+        int deletedCount = articleCommentMapper.logicalDeleteById(comment.getId());
+        decreaseCommentStats(comment.getArticleId(), deletedCount);
     }
 
     private boolean isRootComment(ArticleComment comment) {
@@ -189,5 +202,26 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
         return comment;
     }
 
+    private Article loadCommentableArticle(Long articleId) {
+        Article article = articleMapper.selectById(articleId);
+        if (article == null) {
+            throw new BizException(BizCode.ARTICLE_NOT_FOUND);
+        }
+        if (article.getStatus() == ArticleStatus.BLOCKED) {
+            throw new BizException(BizCode.ARTICLE_BLOCKED);
+        }
+        boolean publicVisible = article.getStatus() == ArticleStatus.PUBLISHED
+                && article.getVisibility() == ArticleVisibility.PUBLIC;
+        if (!publicVisible) {
+            throw new BizException(BizCode.ARTICLE_NOT_PUBLISHED);
+        }
+        return article;
+    }
+
+    private void decreaseCommentStats(Long articleId, int deletedCount) {
+        if (deletedCount > 0) {
+            articleMapper.decreaseCommentStats(articleId, deletedCount);
+        }
+    }
 
 }

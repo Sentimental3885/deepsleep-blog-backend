@@ -75,6 +75,17 @@
         LIMIT #{limit}
     </select>
 
+    <select id="countNormalCommentTree" resultType="int">
+        SELECT COUNT(1)
+        FROM article_comment
+        WHERE article_id = #{articleId}
+          AND status = 0
+          AND (
+              id = #{commentId}
+              OR root_id = #{commentId}
+          )
+    </select>
+
     <update id="logicalDeleteById">
         update article_comment
         set status = 2,

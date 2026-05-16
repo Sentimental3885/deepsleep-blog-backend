@@ -39,5 +39,9 @@ public interface ArticleMapper extends BaseMapper<Article> {
 
     int increaseViewCount(@Param("articleId") Long articleId);
 
+    int increaseCommentStats(@Param("articleId") Long articleId);
+
+    int decreaseCommentStats(@Param("articleId") Long articleId, @Param("deletedCount") Integer deletedCount);
+
     int logicalDeleteById(@Param("articleId") Long articleId);
 }
