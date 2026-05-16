@@ -5,6 +5,76 @@
 
 <mapper namespace="com.sentiexception.interaction.comment.mapper.ArticleCommentMapper">
 
+    <select id="selectArticleCommentCursorPage"
+            resultType="com.sentiexception.interaction.comment.dto.ArticleCommentListItemRow">
+        SELECT
+            ac.id AS id,
+            ac.user_id AS userId,
+            COALESCE(up.nickname, u.username) AS nickname,
+            up.avatar_key AS avatarKey,
+            ac.content AS content,
+            ac.created_at AS createdAt,
+            (
+                SELECT COUNT(1)
+                FROM article_comment reply
+                WHERE reply.root_id = ac.id
+                  AND reply.status = 0
+            ) AS replyCount
+        FROM article_comment ac
+        LEFT JOIN user u ON ac.user_id = u.id
+        LEFT JOIN user_profile up ON ac.user_id = up.user_id
+        WHERE ac.article_id = #{articleId}
+          AND ac.status = 0
+          AND (ac.root_id = 0 OR ac.root_id IS NULL)
+          AND (ac.parent_id = 0 OR ac.parent_id IS NULL)
+        <if test="lastSortValue != null and lastId != null">
+          AND (
+              ac.created_at &lt; FROM_UNIXTIME(#{lastSortValue})
+              OR (
+                  ac.created_at = FROM_UNIXTIME(#{lastSortValue})
+                  AND ac.id &lt; #{lastId}
+              )
+          )
+        </if>
+        ORDER BY ac.created_at DESC, ac.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectCommentReplyCursorPage"
+            resultType="com.sentiexception.interaction.comment.dto.CommentReplyListItemRow">
+        SELECT
+            ac.id AS id,
+            ac.article_id AS articleId,
+            ac.root_id AS rootId,
+            ac.parent_id AS parentId,
+            ac.user_id AS userId,
+            COALESCE(up.nickname, u.username) AS nickname,
+            up.avatar_key AS avatarKey,
+            ac.reply_to_user_id AS replyToUserId,
+            COALESCE(reply_up.nickname, reply_u.username) AS replyToNickname,
+            reply_up.avatar_key AS replyToAvatarKey,
+            ac.content AS content,
+            ac.created_at AS createdAt
+        FROM article_comment ac
+        LEFT JOIN user u ON ac.user_id = u.id
+        LEFT JOIN user_profile up ON ac.user_id = up.user_id
+        LEFT JOIN user reply_u ON ac.reply_to_user_id = reply_u.id
+        LEFT JOIN user_profile reply_up ON ac.reply_to_user_id = reply_up.user_id
+        WHERE ac.root_id = #{commentId}
+          AND ac.status = 0
+        <if test="lastSortValue != null and lastId != null">
+          AND (
+              ac.created_at &lt; FROM_UNIXTIME(#{lastSortValue})
+              OR (
+                  ac.created_at = FROM_UNIXTIME(#{lastSortValue})
+                  AND ac.id &lt; #{lastId}
+              )
+          )
+        </if>
+        ORDER BY ac.created_at DESC, ac.id DESC
+        LIMIT #{limit}
+    </select>
+
     <update id="logicalDeleteById">
         update article_comment
         set status = 2,

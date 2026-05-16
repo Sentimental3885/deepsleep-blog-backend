@@ -60,3 +60,5 @@ mybatis-plus:
 file:
   image:
     max-image-size: 5MB
+server:
+  port: 25576

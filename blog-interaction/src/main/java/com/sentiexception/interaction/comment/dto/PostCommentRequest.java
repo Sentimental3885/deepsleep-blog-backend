@@ -1,4 +1,4 @@
-package com.sentiexception.interaction.dto;
+package com.sentiexception.interaction.comment.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

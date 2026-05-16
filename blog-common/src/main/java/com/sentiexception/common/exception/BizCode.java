@@ -88,6 +88,14 @@ public enum BizCode {
     TAG_NOT_FOUND(13200, "标签不存在", 404),
     TAG_INVALID(13201, "文章标签非法", 400),
 
+    // 交互模块验证码14xxx
+    // 评论业务码141xx
+    COMMENT_NOT_FOUND(14100, "评论不存在", 404),
+    COMMENT_BLOCKED(14101, "评论已被屏蔽",403),
+    COMMENT_DELETED(14102, "评论已被删除", 410),
+    COMMENT_NO_PERMISSION(14103, "只有评论作者可以删除评论", 403),
+    COMMENT_ADMIN_REQUIRED(14104, "需要管理员权限", 403),
+
     UPLOAD_SIZE_TOO_LARGE(19999, "请求/请求文件体积过大", 400)
     ;
 
