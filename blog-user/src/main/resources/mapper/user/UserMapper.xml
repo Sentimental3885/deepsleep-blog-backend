@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sentiexception.user.mapper.UserMapper">
+
+    <sql id="AdminUserWhere">
+        WHERE 1 = 1
+        <if test="keyword != null and keyword != ''">
+            AND (
+                u.username LIKE CONCAT('%', #{keyword}, '%')
+                OR up.nickname LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="role != null">
+            AND u.role = #{role}
+        </if>
+        <choose>
+            <when test="status != null">
+                AND u.status = #{status}
+            </when>
+            <otherwise>
+                AND u.status != 2
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="countAdminUsers" resultType="long">
+        SELECT COUNT(1)
+        FROM `user` u
+        LEFT JOIN user_profile up ON u.id = up.user_id
+        <include refid="AdminUserWhere"/>
+    </select>
+
+    <select id="selectAdminUserPage"
+            resultType="com.sentiexception.user.dto.AdminUserListItemRow">
+        SELECT
+            u.id AS id,
+            u.username AS username,
+            up.nickname AS nickname,
+            up.avatar_key AS avatarKey,
+            u.role AS role,
+            u.status AS status,
+            (
+                SELECT COUNT(1)
+                FROM article a
+                WHERE a.author_id = u.id
+                  AND a.deleted = 0
+            ) AS articleCount,
+            (
+                SELECT COUNT(1)
+                FROM article_comment ac
+                WHERE ac.user_id = u.id
+                  AND ac.status != 2
+            ) AS commentCount,
+            u.created_at AS createdAt,
+            u.last_login_at AS lastLoginAt
+        FROM `user` u
+        LEFT JOIN user_profile up ON u.id = up.user_id
+        <include refid="AdminUserWhere"/>
+        ORDER BY u.created_at DESC, u.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <update id="updateStatusAndIncreaseTokenVersion">
+        UPDATE `user`
+        SET status = #{toStatus},
+            token_version = IFNULL(token_version, 0) + 1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId}
+          AND status = #{fromStatus}
+    </update>
+</mapper>
