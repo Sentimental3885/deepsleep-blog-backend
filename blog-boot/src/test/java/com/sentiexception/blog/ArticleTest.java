@@ -533,7 +533,7 @@ class ArticleTest {
                         .coverKey("cover-50")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarKey("https://avatar/alice.png")
+                        .authorAvatarKey("avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(100L)
@@ -549,7 +549,7 @@ class ArticleTest {
                         .coverKey("cover-49")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarKey("https://avatar/alice.png")
+                        .authorAvatarKey("avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(90L)
@@ -565,7 +565,7 @@ class ArticleTest {
                         .coverKey("cover-48")
                         .authorId(8L)
                         .authorName("Alice")
-                        .authorAvatarKey("https://avatar/alice.png")
+                        .authorAvatarKey("avatar/alice.png")
                         .categoryId(10L)
                         .categoryName("Tech")
                         .viewCount(80L)
@@ -584,7 +584,8 @@ class ArticleTest {
                 eq(ArticleSortType.LATEST.getCode()),
                 isNull(),
                 isNull(),
-                eq(3)
+                eq(3),
+                isNull()
         )).thenReturn(rows);
         when(tagApi.selectArticleTagsBatch(List.of(50L, 49L)))
                 .thenReturn(Map.of(50L, List.of(new TagInfo(100L, "Spring"))));
@@ -605,7 +606,7 @@ class ArticleTest {
                 .andExpect(jsonPath("$.data.items[0].id").value(50))
                 .andExpect(jsonPath("$.data.items[0].coverUrl").value("https://cdn/cover-50"))
                 .andExpect(jsonPath("$.data.items[0].authorName").value("Alice"))
-                .andExpect(jsonPath("$.data.items[0].authorAvatarUrl").value("https://avatar/alice.png"))
+                .andExpect(jsonPath("$.data.items[0].authorAvatarUrl").value("https://cdn/avatar/alice.png"))
                 .andExpect(jsonPath("$.data.items[0].tags[0].name").value("Spring"))
                 .andExpect(jsonPath("$.data.items[0].liked").value(false))
                 .andExpect(jsonPath("$.data.items[1].tags.length()").value(0))
@@ -613,6 +614,53 @@ class ArticleTest {
                 .andExpect(jsonPath("$.data.nextCursor").value(
                         CursorUtils.encodeCursor(new Cursor(publishedAt.minusMinutes(1), 49L))
                 ));
+    }
+
+    @Test
+    void publicArticlesShouldReturnLikedStateForCurrentUser() throws Exception {
+        LocalDateTime publishedAt = LocalDateTime.of(2026, 5, 9, 14, 0, 0);
+        List<PublicArticleListItemRow> rows = List.of(
+                PublicArticleListItemRow.builder()
+                        .id(50L)
+                        .title("liked public article")
+                        .summary("summary")
+                        .coverKey("cover-50")
+                        .authorId(8L)
+                        .authorName("Alice")
+                        .authorAvatarKey("avatar/alice.png")
+                        .categoryId(10L)
+                        .categoryName("Tech")
+                        .viewCount(100L)
+                        .likeCount(20L)
+                        .commentCount(5L)
+                        .hotScore(125L)
+                        .liked(true)
+                        .publishedAt(publishedAt)
+                        .build()
+        );
+
+        when(articleMapper.selectPublicArticleCursorPage(
+                isNull(),
+                isNull(),
+                isNull(),
+                isNull(),
+                eq(ArticleSortType.LATEST.getCode()),
+                isNull(),
+                isNull(),
+                eq(11),
+                eq(USER_ID)
+        )).thenReturn(rows);
+        when(tagApi.selectArticleTagsBatch(List.of(50L))).thenReturn(Map.of());
+        when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));
+
+        mockMvc.perform(
+                        get("/articles")
+                                .header("token", "valid-access-token")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(BizCode.OK.getCode()))
+                .andExpect(jsonPath("$.data.items[0].id").value(50))
+                .andExpect(jsonPath("$.data.items[0].liked").value(true));
     }
 
     @Test
@@ -628,7 +676,8 @@ class ArticleTest {
                 eq(ArticleSortType.LATEST.getCode()),
                 eq(cursor.lastSortValue()),
                 eq(49L),
-                eq(11)
+                eq(11),
+                isNull()
         )).thenReturn(List.of());
 
         mockMvc.perform(
@@ -702,7 +751,8 @@ class ArticleTest {
                 eq(ArticleSortType.HOTTEST.getCode()),
                 isNull(),
                 isNull(),
-                eq(3)
+                eq(3),
+                isNull()
         )).thenReturn(rows);
         when(tagApi.selectArticleTagsBatch(List.of(50L, 49L))).thenReturn(Map.of());
         when(fileStorage.getUrl(any())).thenAnswer(invocation -> "https://cdn/" + invocation.getArgument(0));

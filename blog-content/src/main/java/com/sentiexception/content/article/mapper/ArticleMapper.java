@@ -32,7 +32,8 @@ public interface ArticleMapper extends BaseMapper<Article> {
             @Param("sort") Integer sort,
             @Param("lastSortValue") Long lastSortValue,
             @Param("lastId") Long lastId,
-            @Param("limit") Integer limit
+            @Param("limit") Integer limit,
+            @Param("currentUserId") Long currentUserId
     );
 
     ArticleDetailRow selectArticleDetailById(@Param("articleId") Long articleId);

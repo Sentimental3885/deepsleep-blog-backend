@@ -19,6 +19,7 @@ public record PublicArticleListItemRow(
         Long likeCount,
         Long commentCount,
         Long hotScore,
+        Boolean liked,
         LocalDateTime publishedAt
 ) {
 }

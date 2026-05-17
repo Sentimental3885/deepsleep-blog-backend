@@ -273,6 +273,7 @@ public class ArticleServiceImpl implements ArticleService {
 
         Integer size = queryParam.size();
         Integer limit = size + 1;
+        Long currentUserId = CurrentUser.isLogin() ? CurrentUser.id() : null;
 
         List<PublicArticleListItemRow> rows = articleMapper.selectPublicArticleCursorPage(
                 queryParam.keyword(),
@@ -282,7 +283,8 @@ public class ArticleServiceImpl implements ArticleService {
                 sortType.getCode(),
                 lastSortValue,
                 lastId,
-                limit
+                limit,
+                currentUserId
         );
 
         boolean hasMore = rows.size() > size;
@@ -328,7 +330,7 @@ public class ArticleServiceImpl implements ArticleService {
                 row.viewCount(),
                 row.likeCount(),
                 row.commentCount(),
-                false,
+                Boolean.TRUE.equals(row.liked()),
                 row.publishedAt()
         );
     }

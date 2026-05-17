@@ -18,7 +18,7 @@ public class ArticleApiImpl implements ArticleApi {
     private final ArticleMapper articleMapper;
 
     @Override
-    public void loadInteractableArticle(Long articleId) {
+    public void validateInteractableArticle(Long articleId) {
         Article article = articleMapper.selectById(articleId);
         if (article == null) {
             throw new BizException(BizCode.ARTICLE_NOT_FOUND);

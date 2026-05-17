@@ -93,6 +93,19 @@
         a.like_count AS likeCount,
         a.comment_count AS commentCount,
         a.hot_score AS hotScore,
+        <choose>
+            <when test="currentUserId != null">
+                EXISTS (
+                    SELECT 1
+                    FROM article_like al
+                    WHERE al.article_id = a.id
+                      AND al.user_id = #{currentUserId}
+                ) AS liked,
+            </when>
+            <otherwise>
+                FALSE AS liked,
+            </otherwise>
+        </choose>
         a.published_at AS publishedAt
         FROM article a
         LEFT JOIN category c ON a.category_id = c.id

@@ -35,7 +35,7 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
     @Override
     @Transactional
     public void postArticleComment(Long articleId, PostCommentRequest request) {
-        articleApi.loadInteractableArticle(articleId);
+        articleApi.validateInteractableArticle(articleId);
 
         ArticleComment comment = ArticleComment.builder()
                 .articleId(articleId)
@@ -55,7 +55,7 @@ public class ArticleCommentServiceImpl implements ArticleCommentService {
     @Transactional
     public void replyComment(Long commentId, PostCommentRequest request) {
         ArticleComment repliedComment = loadNormalComment(commentId);
-        articleApi.loadInteractableArticle(repliedComment.getArticleId());
+        articleApi.validateInteractableArticle(repliedComment.getArticleId());
 
         ArticleComment comment = ArticleComment.builder()
                 .articleId(repliedComment.getArticleId())

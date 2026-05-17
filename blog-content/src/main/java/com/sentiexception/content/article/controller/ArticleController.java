@@ -60,7 +60,7 @@ public class ArticleController {
         return Result.success(articleService.myArticles(queryParam));
     }
 
-    @PublicApi
+    @PublicApi(operationalAuth = true)
     @GetMapping
     public Result<CursorPageResult<PublicArticleListItemVO>> publicArticles(@Validated PublicArticleQueryParam queryParam) {
         return Result.success(articleService.publicArticles(queryParam));

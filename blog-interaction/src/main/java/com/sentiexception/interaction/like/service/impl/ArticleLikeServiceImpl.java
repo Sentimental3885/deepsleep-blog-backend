@@ -29,7 +29,7 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
     @Override
     @Transactional
     public void likeArticle(Long articleId) {
-        articleApi.loadInteractableArticle(articleId);
+        articleApi.validateInteractableArticle(articleId);
 
         Long userId = CurrentUser.id();
         boolean liked = articleLikeMapper.exists(
@@ -52,7 +52,7 @@ public class ArticleLikeServiceImpl implements ArticleLikeService {
     @Override
     @Transactional
     public void unlikeArticle(Long articleId) {
-        articleApi.loadInteractableArticle(articleId);
+        articleApi.validateInteractableArticle(articleId);
 
         int deleted = articleLikeMapper.delete(
                 new LambdaQueryWrapper<ArticleLike>()

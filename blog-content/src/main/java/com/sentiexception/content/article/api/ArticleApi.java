@@ -2,11 +2,11 @@ package com.sentiexception.content.article.api;
 
 public interface ArticleApi {
 
-    void loadInteractableArticle(Long articleId);
+    void validateInteractableArticle(Long articleId);
 
     void increaseCommentStats(Long articleId);
 
-    void decreaseCommentStats(Long articleId, Integer deletedCound);
+    void decreaseCommentStats(Long articleId, Integer deletedCount);
 
     void increaseLikeStats(Long articleId);
 
