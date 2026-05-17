@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sentiexception.interaction.like.mapper.ArticleLikeMapper">
+
+    <select id="selectLikedArticleCursorPage"
+            resultType="com.sentiexception.interaction.like.dto.LikedArticleListItemRow">
+        SELECT
+            al.id AS likeId,
+            a.id AS articleId,
+            a.author_id AS authorId,
+            COALESCE(up.nickname, u.username) AS authorNickname,
+            up.avatar_key AS authorAvatarKey,
+            a.title AS title,
+            a.summary AS summary,
+            a.cover_key AS coverKey,
+            a.category_id AS categoryId,
+            c.name AS categoryName,
+            a.view_count AS viewCount,
+            a.like_count AS likeCount,
+            a.comment_count AS commentCount,
+            a.published_at AS publishedAt,
+            al.created_at AS likedAt
+        FROM article_like al
+        INNER JOIN article a ON al.article_id = a.id
+        INNER JOIN user u ON a.author_id = u.id
+        LEFT JOIN user_profile up ON a.author_id = up.user_id
+        LEFT JOIN category c ON a.category_id = c.id
+        WHERE al.user_id = #{userId}
+          AND a.deleted = 0
+          AND a.status = 1
+          AND a.visibility = 0
+        <if test="lastSortValue != null and lastId != null">
+          AND (
+              al.created_at &lt; FROM_UNIXTIME(#{lastSortValue})
+              OR (
+                  al.created_at = FROM_UNIXTIME(#{lastSortValue})
+                  AND al.id &lt; #{lastId}
+              )
+          )
+        </if>
+        ORDER BY al.created_at DESC, al.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

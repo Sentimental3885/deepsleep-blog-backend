@@ -3,9 +3,9 @@ package com.sentiexception.interaction.comment.controller;
 import com.sentiexception.common.page.CursorPageResult;
 import com.sentiexception.common.result.Result;
 import com.sentiexception.framework.security.anno.PublicApi;
-import com.sentiexception.interaction.comment.service.ArticleCommentService;
 import com.sentiexception.interaction.comment.dto.CommentCursorQueryParam;
 import com.sentiexception.interaction.comment.dto.PostCommentRequest;
+import com.sentiexception.interaction.comment.service.ArticleCommentService;
 import com.sentiexception.interaction.comment.vo.ArticleCommentListItemVO;
 import com.sentiexception.interaction.comment.vo.CommentReplyListItemVO;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,7 @@ public class ArticleCommentController {
         return Result.ok();
     }
 
-    @DeleteMapping("/api/comments/{commentId}")
+    @DeleteMapping("/comments/{commentId}")
     public Result<Void> deleteMyComment(@PathVariable Long commentId) {
         articleCommentService.deleteMyComment(commentId);
         return Result.ok();
