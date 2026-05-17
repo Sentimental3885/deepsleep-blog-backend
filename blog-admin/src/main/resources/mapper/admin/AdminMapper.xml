@@ -11,7 +11,7 @@
             (
                 SELECT COUNT(*)
                 FROM `user` u
-                WHERE u.deleted_at IS NULL
+                WHERE u.status != 2
             ) AS user_count,
 
             (
@@ -23,7 +23,7 @@
             (
                 SELECT COUNT(*)
                 FROM `user` u
-                WHERE u.deleted_at IS NULL
+                WHERE u.status != 2
                 AND u.created_at >= #{todayStart}
                 AND u.created_at &lt; #{tomorrowStart}
             ) AS today_new_users,
