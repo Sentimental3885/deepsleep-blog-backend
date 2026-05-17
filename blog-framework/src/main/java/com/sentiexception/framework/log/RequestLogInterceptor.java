@@ -21,6 +21,8 @@ public class RequestLogInterceptor implements HandlerInterceptor {
     private static final String TRACE_ID_MDC_KEY = "traceId";
     private static final String TRACE_ID_HEADER = "X-Trace-Id";
 
+    private static final String CLIENT_IP_HEADER = "X-Real-IP";
+
     private static String generateRandomTraceId() {
         return UUID.randomUUID().toString().replace("-", "");
     }
@@ -63,7 +65,7 @@ public class RequestLogInterceptor implements HandlerInterceptor {
                     ? PUBLIC_REQUEST_USER_ID
                     : userIdAttr.toString();
 
-            String clientIp = request.getRemoteAddr();
+            String clientIp = request.getHeader(CLIENT_IP_HEADER);
 
             Long startTime = (Long) request.getAttribute(REQUEST_START_TIME_ATTR);
             long costMs = startTime == null ? -1 : System.currentTimeMillis() - startTime;

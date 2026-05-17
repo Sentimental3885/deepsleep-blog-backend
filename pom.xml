@@ -26,6 +26,7 @@
     <module>blog-auth</module>
     <module>blog-content</module>
       <module>blog-interaction</module>
+      <module>blog-admin</module>
   </modules>
 
   <properties>

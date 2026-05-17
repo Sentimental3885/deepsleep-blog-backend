@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.sentiexception.admin.mapper.AdminMapper">
+
+
+    <select id="selectOverview" resultType="com.sentiexception.admin.vo.OverviewVO">
+        SELECT
+            (
+                SELECT COUNT(*)
+                FROM `user` u
+                WHERE u.deleted_at IS NULL
+            ) AS user_count,
+
+            (
+                SELECT COUNT(*)
+                FROM article a
+                WHERE a.deleted = 0
+            ) AS article_count,
+
+            (
+                SELECT COUNT(*)
+                FROM `user` u
+                WHERE u.deleted_at IS NULL
+                AND u.created_at >= #{todayStart}
+                AND u.created_at &lt; #{tomorrowStart}
+            ) AS today_new_users,
+
+            (
+                SELECT COUNT(*)
+                FROM article a
+                WHERE a.deleted_at IS NULL
+                AND a.created_at >= #{todayStart}
+                AND a.created_at &lt; #{tomorrowStart}
+            ) AS today_new_articles,
+
+            (
+                SELECT COUNT(*)
+                FROM article a
+                WHERE a.deleted_at IS NULL
+                AND a.status = 2
+            ) AS blocked_article_count
+    </select>
+</mapper>
