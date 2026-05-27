@@ -1,8 +1,8 @@
 package com.sentiexception.infrastructure.sms.config;
 
+import com.sentiexception.infrastructure.code.utils.VerificationCodeRandomGenerator;
 import com.sentiexception.infrastructure.redis.RedisClient;
 import com.sentiexception.infrastructure.sms.api.SmsVerificationService;
-import com.sentiexception.infrastructure.sms.core.SmsRandomGenerator;
 import com.sentiexception.infrastructure.sms.core.SmsVerificationServiceImpl;
 import com.sentiexception.infrastructure.sms.redis.SmsRedisOperator;
 import com.sentiexception.infrastructure.sms.sender.SmsSender;
@@ -17,8 +17,8 @@ import org.springframework.context.annotation.Configuration;
 public class SmsConfig {
 
     @Bean
-    public SmsRandomGenerator smsRandomGenerator() {
-        return new SmsRandomGenerator();
+    public VerificationCodeRandomGenerator smsRandomGenerator() {
+        return new VerificationCodeRandomGenerator();
     }
 
     @Bean
@@ -32,11 +32,11 @@ public class SmsConfig {
     @Bean
     public SmsVerificationService smsVerificationService(
             SmsSender smsSender,
-            SmsRandomGenerator smsRandomGenerator,
+            VerificationCodeRandomGenerator verificationCodeRandomGenerator,
             SmsRedisOperator smsRedisOperator
     ) {
         return new SmsVerificationServiceImpl(
-                smsSender, smsRandomGenerator, smsRedisOperator
+                smsSender, verificationCodeRandomGenerator, smsRedisOperator
         );
     }
 
