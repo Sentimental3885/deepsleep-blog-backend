@@ -3,6 +3,8 @@ package com.sentiexception.framework.exception;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.common.result.Result;
+import com.sentiexception.infrastructure.file.exception.BadFileException;
+import com.sentiexception.infrastructure.file.exception.FileStorageException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -132,7 +134,6 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public <T> ResponseEntity<Result<T>> handleMaxUploadSizeExceededException(
-            MaxUploadSizeExceededException ex,
             HttpServletRequest request
     ) {
         log.warn(
@@ -144,6 +145,57 @@ public class GlobalExceptionHandler {
                 .status(BizCode.UPLOAD_SIZE_TOO_LARGE.getHttpStatus())
                 .body(
                         Result.error(BizCode.UPLOAD_SIZE_TOO_LARGE)
+                );
+    }
+
+    /**
+     * 处理由于文件自身问题导致的禁止上传异常
+     */
+    @ExceptionHandler(BadFileException.class)
+    public <T> ResponseEntity<Result<T>> handleBadFileException(
+            BadFileException bfe,
+            HttpServletRequest request
+    ) {
+
+        BizCode code = switch (bfe.getErrorCode()) {
+            case FILE_EMPTY -> BizCode.FILE_EMPTY;
+            case FILE_TOO_LARGE -> BizCode.FILE_TOO_LARGE;
+            case FILE_TYPE_NOT_SUPPORT -> BizCode.FILE_TYPE_NOT_SUPPORT;
+        };
+
+        log.warn(
+                "文件不合法导致的禁止上传 | 路径：{} {} | 详情：{}",
+                request.getMethod(),
+                request.getRequestURI(),
+                code.getMsg()
+        );
+        return ResponseEntity
+                .status(code.getHttpStatus())
+                .body(
+                        Result.error(code)
+                );
+    }
+
+    /**
+     * 处理文件存储失败异常
+     */
+    @ExceptionHandler(FileStorageException.class)
+    public <T> ResponseEntity<Result<T>> handleFileStorageException(
+            FileStorageException fse,
+            HttpServletRequest request
+    ) {
+
+
+        log.warn(
+                "文件存储失败异常 | 路径：{} {} | 详情：{}",
+                request.getMethod(),
+                request.getRequestURI(),
+                fse.getMessage()
+        );
+        return ResponseEntity
+                .status(BizCode.FILE_UPLOAD_FAILED.getHttpStatus())
+                .body(
+                        Result.error(BizCode.FILE_UPLOAD_FAILED)
                 );
     }
 

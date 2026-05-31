@@ -12,8 +12,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://8.130.108.118:3306/deepsleep-blog-db
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
 
   servlet:
     multipart:
@@ -57,8 +57,5 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   mapper-locations: classpath*:/mapper/**/*.xml
 
-file:
-  image:
-    max-image-size: 5MB
 server:
   port: 25576

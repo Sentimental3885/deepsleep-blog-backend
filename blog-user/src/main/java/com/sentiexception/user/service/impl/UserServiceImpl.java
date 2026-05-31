@@ -4,13 +4,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.framework.security.context.CurrentUser;
+import com.sentiexception.infrastructure.file.image.ImageFileUpload;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
 import com.sentiexception.user.domain.entity.User;
 import com.sentiexception.user.domain.entity.UserProfile;
 import com.sentiexception.user.domain.enums.UserStatus;
 import com.sentiexception.user.dto.UpdateUserProfileRequest;
-import com.sentiexception.user.image.ImageFileStorage;
-import com.sentiexception.user.image.ImageKeys;
 import com.sentiexception.user.mapper.UserMapper;
 import com.sentiexception.user.mapper.UserProfileMapper;
 import com.sentiexception.user.service.UserService;
@@ -24,6 +23,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
+import static com.sentiexception.user.service.impl.UserProfileImageUploadScene.AVATAR;
+import static com.sentiexception.user.service.impl.UserProfileImageUploadScene.BACKGROUND;
+
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
@@ -31,7 +33,7 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final UserProfileMapper userProfileMapper;
     private final FileStorage fileStorage;
-    private final ImageFileStorage imageFileStorage;
+    private final ImageFileUpload imageFileUpload;
 
     @Override
     public CurrentUserProfileVO getCurrentUserProfile() {
@@ -131,17 +133,17 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public AvatarUploadVO updateAvatar(MultipartFile avatar) {
-        ImageUpdateResult result = updateProfileImage(ImageKeys.AVATAR, avatar);
+        ImageUpdateResult result = updateProfileImage(AVATAR, avatar);
         return new AvatarUploadVO(result.objectKey(), result.url());
     }
 
     @Override
     public BackgroundImageUploadVO updateBackgroundImage(MultipartFile backgroundImage) {
-        ImageUpdateResult result = updateProfileImage(ImageKeys.BACKGROUND, backgroundImage);
+        ImageUpdateResult result = updateProfileImage(BACKGROUND, backgroundImage);
         return new BackgroundImageUploadVO(result.objectKey(), result.url());
     }
 
-    private ImageUpdateResult updateProfileImage(ImageKeys imageKey, MultipartFile imageFile) {
+    private ImageUpdateResult updateProfileImage(UserProfileImageUploadScene scene, MultipartFile imageFile) {
         Long userId = CurrentUser.id();
         UserProfile profile = userProfileMapper.selectOne(
                 new LambdaQueryWrapper<UserProfile>()
@@ -151,14 +153,14 @@ public class UserServiceImpl implements UserService {
             throw new BizException(BizCode.USER_PROFILE_NOT_FOUND);
         }
 
-        String objectKey = imageFileStorage.uploadImageFile(imageKey, userId, imageFile);
+        String objectKey = imageFileUpload.uploadImageFile(scene, userId, imageFile);
 
         UserProfile.UserProfileBuilder updateBuilder = UserProfile.builder()
                 .id(profile.getId())
                 .updatedAt(LocalDateTime.now());
-        if (imageKey == ImageKeys.AVATAR) {
+        if (scene == AVATAR) {
             updateBuilder.avatarKey(objectKey);
-        } else if (imageKey == ImageKeys.BACKGROUND) {
+        } else if (scene == BACKGROUND) {
             updateBuilder.backgroundImageKey(objectKey);
         }
 

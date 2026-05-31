@@ -22,4 +22,12 @@ public class AliyunOssConfig {
                 .useCName(true)
                 .build();
     }
+
+    @Bean
+    public AliyunOSSOperator aliyunOSSOperator(
+            OSSClient ossClient,
+            AliyunOssProperties ossProperties
+    ) {
+        return new AliyunOSSOperator(ossClient, ossProperties);
+    }
 }

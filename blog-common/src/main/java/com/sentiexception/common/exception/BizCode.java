@@ -35,11 +35,6 @@ public enum BizCode {
     USER_PROFILE_NOT_FOUND(12009, "用户资料不存在", 404),
     USER_PROFILE_UPDATE_FAILED(12010, "用户资料更新失败", 500),
 
-    USER_IMAGE_FILE_EMPTY(12900, "用户图片不能为空", 400),
-    USER_IMAGE_FILE_TOO_LARGE(12901, "用户图片过大", 400),
-    USER_IMAGE_FILE_TYPE_NOT_SUPPORT(12902, "用户图片格式不支持", 400),
-    USER_IMAGE_UPLOAD_FAILED(12903, "用户图片上传失败！", 500),
-
     USER_OLD_PASSWORD_INCORRECT(12014, "原密码错误", 400),
     USER_NEW_PASSWORD_SAME_AS_OLD(12015, "新密码不能与原密码相同", 400),
     USER_PASSWORD_UPDATE_FAILED(12016, "密码修改失败", 500),
@@ -85,14 +80,19 @@ public enum BizCode {
     TAG_NOT_FOUND(13200, "标签不存在", 404),
     TAG_INVALID(13201, "文章标签非法", 400),
 
-    // 交互模块验证码14xxx
+    // 交互模块业务码14xxx
     // 评论业务码141xx
     COMMENT_NOT_FOUND(14100, "评论不存在", 404),
     COMMENT_BLOCKED(14101, "评论已被屏蔽",403),
     COMMENT_DELETED(14102, "评论已被删除", 410),
     COMMENT_NO_PERMISSION(14103, "只有评论作者可以删除评论", 403),
 
-    UPLOAD_SIZE_TOO_LARGE(19999, "请求/请求文件体积过大", 400)
+    // 文件上传相关业务码20xxx
+    UPLOAD_SIZE_TOO_LARGE(20000, "请求/请求文件体积过大", 400),
+    FILE_EMPTY(20001, "上传文件不能为空", 400),
+    FILE_TOO_LARGE(20002, "上传文件过大", 400),
+    FILE_TYPE_NOT_SUPPORT(20003, "上传文件格式不支持", 400),
+    FILE_UPLOAD_FAILED(20004, "文件上传失败", 500),
     ;
 
 

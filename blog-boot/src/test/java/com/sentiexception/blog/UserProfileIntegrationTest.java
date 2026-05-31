@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
 import com.sentiexception.auth.config.AuthWebConfig;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.framework.exception.GlobalExceptionHandler;
+import com.sentiexception.infrastructure.file.exception.FileStorageException;
+import com.sentiexception.infrastructure.file.image.ImageFileUpload;
 import com.sentiexception.infrastructure.file.model.UploadFile;
 import com.sentiexception.infrastructure.file.storage.FileStorage;
 import com.sentiexception.infrastructure.jwt.api.JwtPayload;
@@ -17,8 +19,6 @@ import com.sentiexception.user.domain.entity.UserProfile;
 import com.sentiexception.user.domain.enums.Gender;
 import com.sentiexception.user.domain.enums.UserRole;
 import com.sentiexception.user.domain.enums.UserStatus;
-import com.sentiexception.user.image.ImageFileProperties;
-import com.sentiexception.user.image.ImageFileStorage;
 import com.sentiexception.user.mapper.UserMapper;
 import com.sentiexception.user.mapper.UserProfileMapper;
 import com.sentiexception.user.service.impl.UserServiceImpl;
@@ -41,7 +41,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.util.unit.DataSize;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -356,7 +355,7 @@ class UserProfileIntegrationTest {
                                 .header("token", "access-token")
                 )
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(BizCode.USER_IMAGE_FILE_TYPE_NOT_SUPPORT.getCode()));
+                .andExpect(jsonPath("$.code").value(BizCode.FILE_TYPE_NOT_SUPPORT.getCode()));
 
         verify(fileStorage, never()).storage(any());
         verify(userProfileMapper, never()).updateById(any(UserProfile.class));
@@ -369,7 +368,7 @@ class UserProfileIntegrationTest {
                 .id(10L)
                 .userId(1L)
                 .build());
-        doThrow(new RuntimeException("upload failed")).when(fileStorage).storage(any(UploadFile.class));
+        doThrow(new FileStorageException()).when(fileStorage).storage(any(UploadFile.class));
 
         mockMvc.perform(
                         multipart("/users/me/avatar")
@@ -381,7 +380,7 @@ class UserProfileIntegrationTest {
                                 .header("token", "access-token")
                 )
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value(BizCode.USER_IMAGE_UPLOAD_FAILED.getCode()));
+                .andExpect(jsonPath("$.code").value(BizCode.FILE_UPLOAD_FAILED.getCode()));
 
         verify(userProfileMapper, never()).updateById(any(UserProfile.class));
     }
@@ -428,7 +427,6 @@ class UserProfileIntegrationTest {
     @Import({
             UserController.class,
             UserServiceImpl.class,
-            ImageFileStorage.class,
             AuthWebConfig.class,
             com.sentiexception.auth.interceptor.JwtAuthenticationInterceptor.class,
             GlobalExceptionHandler.class,
@@ -471,8 +469,8 @@ class UserProfileIntegrationTest {
         }
 
         @Bean
-        ImageFileProperties imageFileProperties() {
-            return new ImageFileProperties(DataSize.ofMegabytes(2));
+        ImageFileUpload imageFileUpload(FileStorage fileStorage) {
+            return new ImageFileUpload(fileStorage);
         }
     }
 }

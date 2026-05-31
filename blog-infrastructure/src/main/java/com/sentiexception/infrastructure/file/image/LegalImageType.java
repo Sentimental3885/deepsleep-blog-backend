@@ -1,14 +1,12 @@
-package com.sentiexception.user.image;
+package com.sentiexception.infrastructure.file.image;
 
-import com.sentiexception.common.exception.BizCode;
-import com.sentiexception.common.exception.BizException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
-import java.util.Locale;
+import java.util.Optional;
 
 @Getter
 @RequiredArgsConstructor
@@ -52,38 +50,30 @@ public enum LegalImageType {
         }
     };
 
+    private static int unsigned(byte b) {
+        return b & 0xFF;
+    }
+
     private final String extension;
     private final String contentType;
 
     protected abstract boolean matchesMagicNumber(byte[] header);
 
-    public static LegalImageType fromContentType(String contentType) {
-        if (contentType == null || contentType.isBlank()) {
-            throw new BizException(BizCode.USER_IMAGE_FILE_TYPE_NOT_SUPPORT);
-        }
-
-        String normalizedContentType = contentType.toLowerCase(Locale.ROOT);
+    public static Optional<LegalImageType> fromContentType(String contentType) {
         return Arrays.stream(values())
-                .filter(type -> type.contentType.equals(normalizedContentType))
-                .findFirst()
-                .orElseThrow(() -> new BizException(BizCode.USER_IMAGE_FILE_TYPE_NOT_SUPPORT));
+                .filter(type -> type.contentType.equalsIgnoreCase(contentType))
+                .findAny();
     }
 
     private static final int MAGIC_HEADER_SIZE = 12;
 
-    public static LegalImageType detectImageType(InputStream inputStream) throws IOException {
-        if (inputStream == null) {
-            throw new BizException(BizCode.USER_IMAGE_FILE_EMPTY);
-        }
+    public static Optional<LegalImageType> detectImageType(InputStream inputStream) throws IOException {
+        if (inputStream == null) return Optional.empty();
 
         byte[] header = inputStream.readNBytes(MAGIC_HEADER_SIZE);
         return Arrays.stream(values())
                 .filter(type -> type.matchesMagicNumber(header))
-                .findFirst()
-                .orElseThrow(() -> new BizException(BizCode.USER_IMAGE_FILE_TYPE_NOT_SUPPORT));
+                .findAny();
     }
 
-    private static int unsigned(byte b) {
-        return b & 0xFF;
-    }
 }

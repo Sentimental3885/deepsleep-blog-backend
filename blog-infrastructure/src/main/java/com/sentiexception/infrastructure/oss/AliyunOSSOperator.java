@@ -7,13 +7,11 @@ import com.aliyun.sdk.service.oss2.models.*;
 import com.aliyun.sdk.service.oss2.transport.BinaryData;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.time.Duration;
 
 @Slf4j
-@Component
 @RequiredArgsConstructor
 public class AliyunOSSOperator {
 
@@ -39,7 +37,7 @@ public class AliyunOSSOperator {
             if (se != null) {
                 log.error("上传文件到阿里云OSS失败： requestID={} errorCode={}\n", se.requestId(), se.errorCode());
             }
-            throw new OssUploadException("阿里云OSS文件上传失败", e);
+            throw new OssException("阿里云OSS文件上传失败", e);
         }
     }
 
@@ -63,7 +61,7 @@ public class AliyunOSSOperator {
             if (se != null) {
                log.error("从阿里云OSS删除文件失败： requestID={} errorCode={}\n", se.requestId(), se.errorCode());
             }
-            throw new OssUploadException("阿里云OSS文件删除失败", e);
+            throw new OssException("阿里云OSS文件删除失败", e);
         }
 
     }

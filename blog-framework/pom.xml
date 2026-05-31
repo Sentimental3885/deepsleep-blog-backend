@@ -31,9 +31,15 @@
             <artifactId>lombok</artifactId>
             <optional>true</optional>
         </dependency>
+
         <dependency>
             <groupId>com.sentiexception</groupId>
             <artifactId>blog-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.sentiexception</groupId>
+            <artifactId>blog-infrastructure</artifactId>
             <version>${project.version}</version>
         </dependency>
     </dependencies>
