@@ -1,4 +1,4 @@
-package com.sentiexception.infrastructure.code.email.model;
+package com.sentiexception.auth.mail;
 
 import com.sentiexception.infrastructure.email.config.EmailProperties;
 

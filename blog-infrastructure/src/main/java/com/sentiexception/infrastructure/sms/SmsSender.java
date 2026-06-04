@@ -1,4 +1,4 @@
-package com.sentiexception.infrastructure.sms.sender;
+package com.sentiexception.infrastructure.sms;
 
 import com.sentiexception.infrastructure.sms.exception.SmsProviderException;
 

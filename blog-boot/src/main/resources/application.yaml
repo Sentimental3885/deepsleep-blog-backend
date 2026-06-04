@@ -12,8 +12,8 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://8.130.108.118:3306/deepsleep-blog-db
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
 
   servlet:
     multipart:
@@ -36,7 +36,7 @@ spring:
           writetimeout: 5000
 
   thymeleaf:
-    prefix: classpath:/
+    prefix: classpath:/mail/
 
 aliyun:
   oss:
@@ -63,21 +63,13 @@ blog:
     home-url: https://sentiexception.com
     from: DeepSleep博客 <noreply@mail.sentiexception.com>
 
-  sms:
+  code:
     enabled: true
-    provider: aliyun
+    sms-provider: aliyun
     interval-lock-expire-seconds: 60
-    sms-code-expire-seconds: 300
-    token-expire-seconds: 300
+    code-expire-seconds: 300
     max-fail-number: 5
-    phone-hash-secret: ${SMS_PHONE_HASH_SECRET}
-
-  emailcode:
-    enabled: true
-    interval-lock-expire-seconds: 60
-    email-code-expire-seconds: 300
-    max-fail-number: 5
-    email-hash-secret: ${EMAIL_HASH_SECRET}
+    target-hash-secret: ${EMAIL_HASH_SECRET}
 
   jwt-token:
     secret: ${JWT_SECRET}

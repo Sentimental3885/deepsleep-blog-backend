@@ -26,7 +26,7 @@ server:
   port: ${SERVER_PORT:8080}
 
 blog:
-  sms:
+  code:
     enabled: false
 
 aliyun:

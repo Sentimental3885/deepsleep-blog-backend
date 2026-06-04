@@ -1,12 +1,12 @@
-package com.sentiexception.infrastructure.sms.sender.aliyun;
+package com.sentiexception.infrastructure.sms.aliyun;
 
 import com.aliyun.dypnsapi20170525.Client;
 import com.aliyun.dypnsapi20170525.models.SendSmsVerifyCodeRequest;
 import com.aliyun.dypnsapi20170525.models.SendSmsVerifyCodeResponse;
 import com.aliyun.tea.TeaException;
 import com.aliyun.teautil.models.RuntimeOptions;
+import com.sentiexception.infrastructure.sms.SmsSender;
 import com.sentiexception.infrastructure.sms.exception.SmsProviderException;
-import com.sentiexception.infrastructure.sms.sender.SmsSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

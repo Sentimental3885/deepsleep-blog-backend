@@ -1,4 +1,4 @@
-package com.sentiexception.infrastructure.sms.sender.aliyun;
+package com.sentiexception.infrastructure.sms.aliyun;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
