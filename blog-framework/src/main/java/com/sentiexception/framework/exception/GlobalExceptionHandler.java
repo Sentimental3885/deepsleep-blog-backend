@@ -3,6 +3,7 @@ package com.sentiexception.framework.exception;
 import com.sentiexception.common.exception.BizCode;
 import com.sentiexception.common.exception.BizException;
 import com.sentiexception.common.result.Result;
+import com.sentiexception.infrastructure.code.exception.VerificationException;
 import com.sentiexception.infrastructure.file.exception.BadFileException;
 import com.sentiexception.infrastructure.file.exception.FileStorageException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -126,6 +127,34 @@ public class GlobalExceptionHandler {
                 .status(BizCode.BAD_REQUEST.getHttpStatus())
                 .body(
                         Result.error(BizCode.BAD_REQUEST, fieldErrors, "请求体字段格式错误")
+                );
+    }
+
+    /**
+     * 处理验证码校验异常
+     */
+    @ExceptionHandler(VerificationException.class)
+    public <T> ResponseEntity<Result<T>> handleVerificationException(
+            VerificationException ve,
+            HttpServletRequest request
+    ) {
+        BizCode code = switch (ve.getErrorCode()) {
+            case CODE_INCORRECT -> BizCode.CODE_INCORRECT;
+            case CODE_NOT_EXISTS -> BizCode.CODE_NOT_EXISTS;
+            case SEND_TOO_FREQUENTLY -> BizCode.CODE_SEND_TOO_FREQUENTLY;
+            case FAILED_ATTEMPTS_TOO_MUCH -> BizCode.CODE_FAILED_ATTEMPTS_TOO_MUCH;
+        };
+
+        log.warn(
+                "验证码校验异常 | 信息：{} | 路径：{} {}",
+                ve.getErrorCode().getMsg(),
+                request.getMethod(),
+                request.getRequestURI()
+        );
+        return ResponseEntity
+                .status(code.getHttpStatus())
+                .body(
+                        Result.error(code)
                 );
     }
 

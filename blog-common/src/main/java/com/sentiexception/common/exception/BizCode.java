@@ -93,6 +93,12 @@ public enum BizCode {
     FILE_TOO_LARGE(20002, "上传文件过大", 400),
     FILE_TYPE_NOT_SUPPORT(20003, "上传文件格式不支持", 400),
     FILE_UPLOAD_FAILED(20004, "文件上传失败", 500),
+
+    // 验证码校验相关验证码21xxx
+    CODE_NOT_EXISTS(20000, "还未对目标发送验证码", 404),
+    CODE_SEND_TOO_FREQUENTLY(20001, "对同一目标的验证码发送过于频繁", 400),
+    CODE_INCORRECT(20002, "验证码错误", 400),
+    CODE_FAILED_ATTEMPTS_TOO_MUCH(20003, "验证码校验失败次数过多", 400),
     ;
 
 
