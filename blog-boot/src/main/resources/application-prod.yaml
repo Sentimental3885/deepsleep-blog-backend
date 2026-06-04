@@ -16,11 +16,17 @@ spring:
       max-request-size: ${MAX_REQUEST_SIZE:20MB}
       max-file-size: ${MAX_FILE_SIZE:10MB}
 
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    username: ${SMTP_PASSWORD}
+    password: ${SMTP_PASSWORD}
+
 server:
   port: ${SERVER_PORT:8080}
 
 blog:
-  sms:
+  code:
     enabled: false
 
 aliyun:

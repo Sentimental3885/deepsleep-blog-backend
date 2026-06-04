@@ -27,15 +27,18 @@ public class DefaultFileUploadTest {
     File defaultBackgroundImage = new File("D:\\resources\\bj.jpg");
     String defaultBackgroundImageKey = "backgrounds/default.jpg";
 
+    File horizontalLogo = new File("D:\\resources\\logo1-transparent.png");
+    String horizontalLogoKey = "assets/horizontal-logo.png";
 
     @Test
     public void upload() {
-        uploadDefaultAvatar(defaultAvatar, defaultAvatarKey);
-        uploadDefaultAvatar(defaultCover, defaultCoverKey);
-        uploadDefaultAvatar(defaultBackgroundImage, defaultBackgroundImageKey);
+//        uploadDefaultFile(defaultAvatar, defaultAvatarKey);
+//        uploadDefaultFile(defaultCover, defaultCoverKey);
+//        uploadDefaultFile(defaultBackgroundImage, defaultBackgroundImageKey);
+        uploadDefaultFile(horizontalLogo, horizontalLogoKey);
     }
 
-    void uploadDefaultAvatar(File src, String key) {
+    void uploadDefaultFile(File src, String key) {
         try (
                 BufferedInputStream bis = new BufferedInputStream(new FileInputStream(src))
         ) {

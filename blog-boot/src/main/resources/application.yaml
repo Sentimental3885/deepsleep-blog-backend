@@ -20,6 +20,24 @@ spring:
       max-request-size: 20MB
       max-file-size: 10MB
 
+  mail:
+    host: smtpdm.aliyun.com
+    port: 465
+    username: noreply@mail.sentiexception.com
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  thymeleaf:
+    prefix: classpath:/mail/
+
 aliyun:
   oss:
     access-key-id: ${OSS_ACCESS_KEY_ID}
@@ -38,14 +56,20 @@ aliyun:
     template-code: 100001
 
 blog:
-  sms:
+  email:
+    brand-name: DeepSleep博客
+    site-domain: sentiexception.com
+    horizontal-logo-url: https://file.sentiexception.com/assets/horizontal-logo.png
+    home-url: https://sentiexception.com
+    from: DeepSleep博客 <noreply@mail.sentiexception.com>
+
+  code:
     enabled: true
-    provider: aliyun
+    sms-provider: aliyun
     interval-lock-expire-seconds: 60
-    sms-code-expire-seconds: 300
-    token-expire-seconds: 300
+    code-expire-seconds: 300
     max-fail-number: 5
-    phone-hash-secret: ${SMS_PHONE_HASH_SECRET}
+    target-hash-secret: ${EMAIL_HASH_SECRET}
 
   jwt-token:
     secret: ${JWT_SECRET}
@@ -56,6 +80,10 @@ mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
   mapper-locations: classpath*:/mapper/**/*.xml
+
+file:
+  image:
+    max-image-size: 5MB
 
 server:
   port: 25576
